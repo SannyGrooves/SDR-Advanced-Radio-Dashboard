@@ -102,7 +102,7 @@ const KEYS = [
 ];
 function onKey(e) {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-  const el = e.target, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const el = e.target.closest && e.target.closest('dialog:not([open])') ? document.body : e.target /* a window that just closed keeps the focus until the next picture */, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (el.matches && (el.matches('input:not([type=range]):not([type=checkbox]), textarea, select') || (el.matches('input[type=range]') && /^(Arrow|Page|Home|End)/.test(k)))) return;
   const x = KEYS.find(x => x[1].includes(k)); if (!x) return; e.preventDefault(); x[3](e);
 }
