@@ -94,12 +94,20 @@ stop() {
 }
 
 # ---------------------------------------------------------------- browser
+mac_open() {   # "open" can hang while the browser starts, and then the SDR Advanced app would never end: wait 5 seconds at most
+  local pid
+  open -a "$1" "$URL" >/dev/null 2>&1 &
+  pid=$!
+  for _ in $(seq 25); do kill -0 $pid 2>/dev/null || break; sleep 0.2; done
+  if kill -0 $pid 2>/dev/null; then return 0; fi
+  wait $pid
+}
 open_browser() {
   local b
   [ $NO_BROWSER = 0 ] || return 0
   if [ $MAC = 1 ]; then
     for b in "Google Chrome" "Microsoft Edge" "Brave Browser" Chromium; do
-      if open -a "$b" "$URL" 2>/dev/null; then echo "Opened in $b."; return; fi
+      if mac_open "$b"; then echo "Opened in $b."; return; fi
     done
   else
     for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser brave; do
