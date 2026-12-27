@@ -30,7 +30,9 @@ jobs:
       - run: npm test -- --browser ${{ matrix.browser }} --strict
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: results-${{ matrix.browser }}, path: app/test/out/ }
+        with:
+          name: results-${{ matrix.browser }}
+          path: app/test/out/
   soak:
     if: github.event_name == 'workflow_dispatch' && inputs.soak
     runs-on: ubuntu-latest
