@@ -73,7 +73,7 @@ npm test
 npm run soak
 ```
 
-`npm test` runs all checks in every browser that is installed. Useful options are `-- --browser firefox`, `-- --only usb` and `-- --base http://localhost:8765/`, which tests the app on a server that is running already. `npm run soak` is the 10-minute run. GitHub Actions runs the checks on every push in Chromium, Firefox, WebKit and Edge. The 10-minute run is started there by hand. `npm run shots` makes the screenshots again.
+`npm test` runs all checks in every browser that is installed. Useful options are `-- --browser firefox`, `-- --only usb` and `-- --base http://localhost:8765/`, which tests the app on a server that is running already. `npm run soak` is the 10-minute run. GitHub Actions runs the checks on every push in Chromium, Firefox, WebKit and Edge. The 10-minute run is started there by hand. `npm run shots` makes the screenshots again. `npm run docs:images` makes the pictures for the manual, and `npm run docs` prints both PDFs from `docs/src/`.
 
 ## Current limits
 
@@ -87,6 +87,8 @@ npm run soak
 
 | | |
 | --- | --- |
+| [docs/manual.pdf](docs/manual.pdf) | Manual, in Dutch, with pictures |
+| [docs/advanced-sdr-radio-architecture.pdf](docs/advanced-sdr-radio-architecture.pdf) | How it works, with diagrams |
 | [installers/README.md](installers/README.md) | Installing, starting and removing |
 | [development.md](development.md) | Phases, decisions and risks |
 | [reports/](reports/) | A report for each phase |

@@ -8,7 +8,7 @@
 # Options: -Yes (ask no questions)  -NoStart  -NoBrowser  -NoDriver  -Uninstall
 # Environment: SDR_ADVANCED_REPO and SDR_ADVANCED_BRANCH install from another copy or branch.
 # No 'exit' in this file: with 'irm | iex' that would close the user's window.
-param([switch]$Yes, [switch]$NoStart, [switch]$NoBrowser, [switch]$NoDriver, [switch]$Uninstall)
+param([switch]$Yes, [switch]$NoStart, [switch]$NoBrowser, [switch]$NoDriver, [switch]$Uninstall, [switch]$KeepCommand)
 
 & {
   $ErrorActionPreference = 'Stop'
@@ -136,7 +136,7 @@ param([switch]$Yes, [switch]$NoStart, [switch]$NoBrowser, [switch]$NoDriver, [sw
     if (-not (Ask "Remove SDR Advanced from $base?")) { Write-Host 'Nothing removed.'; return }
     if ((Invoke-Launcher 'stop') -ne 0) { throw 'the server could not be stopped; nothing removed.' }
     $links | Where-Object { Test-Path -LiteralPath $_ } | Remove-Item -Force
-    if (Test-OurCommand) { Remove-Item -LiteralPath $bin -Force }
+    if (-not $KeepCommand -and (Test-OurCommand)) { Remove-Item -LiteralPath $bin -Force }
     Remove-Item -LiteralPath $base -Recurse -Force
     Write-Host 'Removed. Your settings, memories and stations are in the browser; they stay until you clear its site data.'
   }
@@ -167,9 +167,11 @@ param([switch]$Yes, [switch]$NoStart, [switch]$NoBrowser, [switch]$NoDriver, [sw
     Get-ChildItem -LiteralPath (Join-Path $src 'app') -Force | Where-Object { $_.Name -notin '.run', 'test' } | Copy-Item -Destination $app -Recurse -Force
     Get-ChildItem -LiteralPath $base -Recurse -File -Force | Unblock-File
     # %LOCALAPPDATA% keeps accents in the folder name out of the batch file. An empty PSModulePath keeps PowerShell 7 modules out of
-    # PowerShell 5. One line, because 'uninstall' deletes this file while it runs; 'exit /b' without a number would return 0 to cmd /c
+    # PowerShell 5. One line, because 'update' replaces this file while it runs. After 'uninstall' it deletes itself: '(goto)' ends the
+    # batch file, but the rest of the line still runs. 'exit /b' without a number would return 0 to cmd /c
     [IO.File]::WriteAllText($bin, "@echo off`r`n$mark`r`nsetlocal`r`nset `"PSModulePath=`"`r`n" +
       "powershell -NoProfile -ExecutionPolicy Bypass -File `"%LOCALAPPDATA%\Programs\SDR-Advanced\sdr-advanced.ps1`" %* & " +
+      "if not exist `"%LOCALAPPDATA%\Programs\SDR-Advanced\sdr-advanced.ps1`" ((goto) 2>nul & del `"%~f0`" & cmd /c exit 0) else " +
       "if errorlevel 3 (exit /b 3) else if errorlevel 1 (exit /b 1) else exit /b 0`r`n")
     $shell = New-Object -ComObject WScript.Shell
     foreach ($l in $links) {

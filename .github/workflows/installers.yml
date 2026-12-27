@@ -41,7 +41,7 @@ jobs:
             { ${{ matrix.prepare }}; } >/dev/null
             useradd -m user && echo "user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/user
             sudo -u user -H SDR_ADVANCED_REPO="$SDR_ADVANCED_REPO" SDR_ADVANCED_BRANCH="$SDR_ADVANCED_BRANCH" bash -c "$(cat /install.sh)" sdr --yes --no-browser
-            command -v google-chrome || command -v chromium
+            command -v google-chrome || command -v chromium || command -v chromium-browser
             curl -sf http://127.0.0.1:8865/index.html | grep -q main.js
             sudo -u user -H /home/user/.local/bin/sdr-advanced status
             sudo -u user -H /home/user/.local/bin/sdr-advanced uninstall --yes

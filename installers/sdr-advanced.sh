@@ -31,11 +31,11 @@ END
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 # ---------------------------------------------------------------- server
-running() {   # sets PID and URL. The pid may belong to another program by now, so look at its command too
+running() {   # sets PID and URL. The pid may belong to another program by now, so look at its command too (a Mac has no /proc)
   local port
   { read -r PID port < "$STATE"; } 2>/dev/null || return 1
   URL="http://localhost:$port/"
-  case "$(ps -ww -p "$PID" -o command= 2>/dev/null)" in *"$APP/tools/sdr-server."*) return 0 ;; *) return 1 ;; esac
+  case "$(tr '\0' ' ' 2>/dev/null < "/proc/$PID/cmdline" || ps -ww -p "$PID" -o command= 2>/dev/null)" in *"$APP/tools/sdr-server."*) return 0 ;; *) return 1 ;; esac
 }
 answers() { curl -sf -o /dev/null --noproxy '*' --max-time 2 "http://127.0.0.1:$1/index.html"; }
 port_free() {   # curl: 7 = nothing listens there
@@ -94,12 +94,20 @@ stop() {
 }
 
 # ---------------------------------------------------------------- browser
+mac_open() {   # "open" can hang while the browser starts, and then the SDR Advanced app would never end: wait 5 seconds at most
+  local pid
+  open -a "$1" "$URL" >/dev/null 2>&1 &
+  pid=$!
+  for _ in $(seq 25); do kill -0 $pid 2>/dev/null || break; sleep 0.2; done
+  if kill -0 $pid 2>/dev/null; then return 0; fi
+  wait $pid
+}
 open_browser() {
   local b
   [ $NO_BROWSER = 0 ] || return 0
   if [ $MAC = 1 ]; then
     for b in "Google Chrome" "Microsoft Edge" "Brave Browser" Chromium; do
-      if open -a "$b" "$URL" 2>/dev/null; then echo "Opened in $b."; return; fi
+      if mac_open "$b"; then echo "Opened in $b."; return; fi
     done
   else
     for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser brave; do
