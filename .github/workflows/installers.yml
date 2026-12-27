@@ -1,0 +1,70 @@
+# Runs the installers in installers/ for real on every system.
+name: Installers
+on:
+  push:
+    paths: ['installers/**', 'app/tools/**', '.github/workflows/installers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:      # for the parts that download: the code under test
+  SDR_ADVANCED_REPO: ${{ github.server_url }}/${{ github.repository }}
+  SDR_ADVANCED_BRANCH: ${{ github.ref_name }}
+jobs:
+  linux:
+    name: Ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning installers/*.sh installers/*.command installers/test/*.sh
+      - run: sudo apt-get update -q && sudo apt-get install -yq desktop-file-utils libglib2.0-bin
+      - run: bash installers/test/unix.test.sh
+      - run: bash installers/test/unix.test.sh online
+  linux-empty:
+    name: Empty ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'ubuntu:24.04', prepare: 'apt-get update -q && apt-get install -yq sudo curl ca-certificates' }
+          - { image: 'debian:stable', prepare: 'apt-get update -q && apt-get install -yq sudo curl ca-certificates' }
+          - { image: 'fedora:latest', prepare: 'dnf install -yq sudo curl' }
+          - { image: 'archlinux:latest', prepare: 'pacman -Syu --noconfirm sudo curl' }
+          - { image: 'opensuse/tumbleweed', prepare: 'zypper --non-interactive install sudo curl tar gzip' }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with a browser, start, stop and remove
+        run: |
+          docker run --rm -e SDR_ADVANCED_REPO -e SDR_ADVANCED_BRANCH -v "$PWD/installers/install.sh:/install.sh:ro" ${{ matrix.image }} bash -ec '
+            { ${{ matrix.prepare }}; } >/dev/null
+            useradd -m user && echo "user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/user
+            sudo -u user -H SDR_ADVANCED_REPO="$SDR_ADVANCED_REPO" SDR_ADVANCED_BRANCH="$SDR_ADVANCED_BRANCH" bash -c "$(cat /install.sh)" sdr --yes --no-browser
+            command -v google-chrome || command -v chromium
+            curl -sf http://127.0.0.1:8865/index.html | grep -q main.js
+            sudo -u user -H /home/user/.local/bin/sdr-advanced status
+            sudo -u user -H /home/user/.local/bin/sdr-advanced uninstall --yes
+            test ! -e /home/user/.local/share/sdr-advanced'
+  mac:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash installers/test/unix.test.sh
+      - name: Without a browser, and downloaded
+        run: |
+          sudo rm -rf "/Applications/Google Chrome.app" "/Applications/Microsoft Edge.app" "/Applications/Chromium.app" "/Applications/Brave Browser.app"
+          bash installers/test/unix.test.sh online
+          open -Ra "Google Chrome"
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: cmd
+        run: |
+          set "PSModulePath="
+          powershell -NoProfile -ExecutionPolicy Bypass -File installers\test\windows.test.ps1
