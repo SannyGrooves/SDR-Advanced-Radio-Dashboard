@@ -34,14 +34,22 @@ echo "== comes back after a crash"
 sudo systemctl kill -s KILL sdr-advanced; sleep 3; up || fail "did not come back"
 systemctl is-enabled -q sdr-advanced || fail "does not start with the computer"
 [ "$(code -b "$jar" https://localhost:8443/api/state)" = 200 ] || fail "logged out by the crash"
-echo "== update keeps the port and the password"
-run --port 9443 >/dev/null || fail "other port"
+echo "== update keeps the port, the number of users and the password"
+run --users 0 >/dev/null 2>&1 && fail "0 users"
+run --port 9443 --users 7 >/dev/null || fail "other port and users"
+server-cli.sh status | grep -q 'of at most 7$' || fail "--users"
 [ "$(code -b "$jar" https://localhost:9443/api/state)" = 200 ] || fail "other port does not answer"
 sudo touch /opt/sdr-advanced/app/old-file
 out="$(run)" || fail update
 grep -q 'New password' <<<"$out" && fail "the update made another password"
 [ ! -e /opt/sdr-advanced/app/old-file ] || fail "old files kept"
 [ "$(code -b "$jar" https://localhost:9443/api/state)" = 200 ] || fail "the update lost the port or the login"
+server-cli.sh status | grep -q 'of at most 7$' || fail "the update lost the number of users"
+if [ "$MODE" = online ]; then      # the installed copy of the installer downloads the rest
+  echo "== change an option with the installed copy"
+  bash /opt/sdr-advanced/install.sh --users 3 </dev/null >/dev/null || fail "the installed copy"
+  server-cli.sh status | grep -q 'of at most 3$' || fail "--users with the installed copy"
+fi
 echo "== uninstall"
 run --uninstall || fail uninstall
 for f in /opt/sdr-advanced /usr/local/bin/server-cli.sh /etc/systemd/system/sdr-advanced.service /etc/udev/rules.d/71-sdr-advanced-server.rules /etc/modprobe.d/sdr-advanced-server.conf; do [ ! -e "$f" ] || fail "still there: $f"; done
