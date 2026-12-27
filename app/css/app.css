@@ -109,7 +109,7 @@ dialog { background: var(--s1); color: var(--text); border: 1px solid #3a4a5f; b
 
 @media (max-width: 1399px) { .vol .sl > label, .brand span { display: none; } .vol { width: 230px; } .vol .sl { grid-template-columns: 1fr 46px; } .vol .sl input { grid-column: 1; grid-row: 1; } #top { gap: 10px; } }
 @media (max-width: 1099px) {
-  .brand, .vol .sl { display: none; } .vol { width: auto; } #rail { width: 66px; } #right { width: 262px; } .freq { font-size: 26px; } #left, .wide #left { position: absolute; z-index: 6; left: 66px; top: 0; bottom: 0; width: 330px; box-shadow: 8px 0 24px #0009; } .wide #left { width: min(620px, calc(100% - 66px)); }
+  .brand, .vol .sl { display: none; } .vol { width: auto; } #rail { width: 74px; } #right { width: 262px; } .freq { font-size: 26px; } #left, .wide #left { position: absolute; z-index: 6; left: 74px; top: 0; bottom: 0; width: 330px; box-shadow: 8px 0 24px #0009; } .wide #left { width: min(620px, calc(100% - 74px)); }
   .tune { grid-template-columns: 104px 1fr; } #right .btn { font-size: 13px; } #status { gap: 10px; }
   .src .con { display: none; }
 }

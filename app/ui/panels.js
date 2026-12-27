@@ -159,7 +159,7 @@ function weatherPanel() {
 function rdsPanel() {
   const st = note(''); bind(() => setText(st, t(S.mode === 'wfm' ? 'rdsWfm' : 'rdsOther')));
   const row = k => h('div.row.offrow', h('span', t('rds_' + k)), h('span', '–'));
-  return h('div', group(t('rds'), h('span.tag', t('na')), note(t('rdsIntro')), st, ['ps', 'rt', 'pi', 'pty', 'tp', 'af'].map(row)), na(t('rdsMore'), [t('rdsStereo'), 'RT+', t('rdsLogo')]));
+  return h('div', group(t('rds'), h('div', h('span.tag', t('na'))), note(t('rdsIntro')), st, ['ps', 'rt', 'pi', 'pty', 'tp', 'af'].map(row)), na(t('rdsMore'), [t('rdsStereo'), 'RT+', t('rdsLogo')]));
 }
 
 /* ---------- sound check and diagnosis ---------- */
