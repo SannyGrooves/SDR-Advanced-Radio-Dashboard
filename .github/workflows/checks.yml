@@ -27,6 +27,9 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Firefox plays sound only when there is a sound card; a runner has none, so it gets a virtual one
+      - if: matrix.browser == 'firefox'
+        run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=dummy
       - run: npm test -- --browser ${{ matrix.browser }} --strict
       - uses: actions/upload-artifact@v4
         if: always()
