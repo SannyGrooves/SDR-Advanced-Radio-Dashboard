@@ -1,0 +1,9 @@
+# older builds and release archives are kept locally, not in the repo
+v1/
+v2/
+*.zip
+*.tmp
+.DS_Store
+Thumbs.db
+.run/
+.sdr-console-install
