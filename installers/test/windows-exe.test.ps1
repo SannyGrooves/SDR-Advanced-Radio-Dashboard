@@ -23,9 +23,10 @@ try {
 
   Write-Host '== the app runs in Edge'
   $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
-  $ErrorActionPreference = 'Continue'      # with 'Stop', PowerShell 5 ends at the first message of Edge
-  $dom = & $edge --headless --disable-gpu --user-data-dir="$env:TEMP\edge-test" --virtual-time-budget=8000 --dump-dom http://localhost:8865/ 2>$null | Out-String
-  $ErrorActionPreference = 'Stop'
+  $out = "$env:TEMP\edge-dom.txt"      # not with '&': PowerShell 5 takes a message of Edge for an error
+  $e = Start-Process $edge "--headless --disable-gpu --user-data-dir=`"$env:TEMP\edge-test`" --virtual-time-budget=8000 --dump-dom http://localhost:8865/" -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+  if (-not $e.WaitForExit(60000)) { Fail 'Edge does not finish' }
+  $dom = Get-Content -Raw $out
   if ($dom -notmatch 'SIMULATIE' -or $dom -notmatch 'Verbind') { Fail "the page is empty: $dom" }
 
   Write-Host '== second start, and a port in use'
