@@ -8,13 +8,17 @@ const { chromium } = createRequire(import.meta.url)('playwright'), dir = path.jo
 const FULL = { w: 1440, h: 900 }, TALL = { w: 1440, h: 1160 }, marksFile = path.join(ROOT, 'docs/src/marks.json');
 fs.mkdirSync(dir, { recursive: true });
 const memories = [['Omroep', 100e6, 'wfm', 90000], ['Toren', 118.3e6, 'am', 3000], ['Repeater', 145.5e6, 'fm', 6000], ['Marifoon 16', 156.8e6, 'fm', 6000]].map(([name, f, mode, hi]) => ({ name, f, mode, fil: 1, lo: 50, hi, cwW: 500, shift: 0 }));
+/* the explanation of the app for another system: the browser says that it runs there */
+const denied = system => ({ page: { ...FULL, mock: 'rtl,denied', init: `for (const k of ['userAgent', 'platform']) Object.defineProperty(navigator, k, { value: '${system}' }); Object.defineProperty(navigator, 'userAgentData', { value: undefined })` }, run: async p => { await p.click('[data-ctl=connectTop]'); await p.waitForSelector('dialog.usb[open]'); }, wait: 500, el: 'dialog.usb' });
 /* name: { page: options, panel, run(page), wait: ms, el: only this element, marks: [selector, ...] } */
 const SHOTS = {
   ontvanger: { page: FULL, run: p => p.evaluate(() => sdr.R.setSpan(1024000)), wait: 27000, marks: ['.brand', '[data-ctl=power]', '[data-ctl=freq]', '.smeter', '#top .vol', '#top .pill', '#top .con', '#bands', '#rail', '#scope', '#scope canvas:last-child', '#right', '#replay', '#status'] },
   bediening: { page: { w: 1440, h: 1660 }, wait: 5000, el: '#right' },
   dongle: { page: { ...TALL, mock: 'rtl' }, panel: 'rtl', run: p => p.evaluate(() => sdr.R.tuneTo(100e6, 'wfm')), wait: 5000, el: '#panel-rtl' },
   'dongle-ontvangst': { page: { ...FULL, mock: 'rtl' }, panel: 'rtl', run: p => p.evaluate(() => sdr.R.tuneTo(100e6, 'wfm')), wait: 27000 },
-  'dongle-geen-toegang': { page: { ...FULL, mock: 'rtl,denied' }, run: async p => { await p.click('[data-ctl=connectTop]'); await p.waitForSelector('dialog.usb[open]'); }, wait: 500, el: 'dialog.usb' },
+  'dongle-geen-toegang': denied('Linux'),
+  'dongle-geen-toegang-windows': denied('Windows'),
+  'dongle-geen-toegang-mac': denied('Macintosh'),
   frequentie: { page: FULL, run: async p => { await p.keyboard.press('f'); await p.keyboard.type('7135 lsb'); }, wait: 300, el: 'dialog[open]' },
   sneltoetsen: { page: FULL, run: p => p.keyboard.press('?'), wait: 300, el: 'dialog[open]' },
   presets: { page: FULL, panel: 'presets', wait: 1000, el: '#left' },
