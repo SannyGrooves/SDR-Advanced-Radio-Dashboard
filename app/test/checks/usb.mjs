@@ -32,9 +32,9 @@ export default [
     await p.evaluate(() => sdr.setFreq(1800e6)); await sleep(300); same(await p.evaluate(() => [sdr.S.oor, __mockUsb.log.length]), [true, 0], 'above the range'); await p.evaluate(() => sdr.setFreq(145.5e6)); await sleep(500); same(await p.evaluate(() => sdr.S.oor), false, 'back in range'); ok(await p.locator('[data-out=oor]').isHidden(), 'message gone'); clean(p);
   }],
   ['V4: short wave without direct sampling', async b => { const p = await b.rtl('v4'); same(await p.evaluate(() => sdr.RTL.ranges()), [[500e3, 1766e6]], 'range'); await p.evaluate(() => { sdr.setFreq(7.2e6); }); await sleep(600); same(await p.evaluate(() => sdr.S.oor), false, 'in range'); clean(p); }],
-  ['every setting sends the same commands as SOURCE', async b => {
+  ...[['rtl', 'R820T/R820T2'], ['r828d', 'R828D'], ['v4', 'RTL-SDR Blog V4']].map(([m, tuner]) => [`every setting sends the same commands as SOURCE: ${tuner}`, async b => {
     /* both programs with the same mock; after every setting all writes to the device are compared */
-    const p = await b.rtl('rtl', { storage: { srcPref: 'sim', rtlRate: 2048000 } }), r = await b.page({ mock: 'rtl', ref: REF + '/index.html', allow: /favicon|404|401|stations|log/ }); await r.waitForFunction(() => typeof RTL !== 'undefined' && M.at > 0);
+    const p = await b.rtl(m, { storage: { srcPref: 'sim', rtlRate: 2048000 } }), r = await b.page({ mock: m, ref: REF + '/index.html', allow: /favicon|404|401|stations|log/ }); await r.waitForFunction(() => typeof RTL !== 'undefined' && M.at > 0);
     await r.evaluate(() => cardOpen()); await r.click('#ccRtl'); await r.waitForFunction(() => SRC === RTL && M.rtlStats, null, { timeout: 15000 }); await sleep(1200);
     const quiet = async x => { let n = -1; for (let i = 0; i < 40; i++) { const m = await x.evaluate(() => __mockUsb.log.length); if (m === n) return x.evaluate(() => __mockUsb.log.splice(0)); n = m; await sleep(150); } throw new Error('never quiet'); };
     const a0 = await quiet(p), b0 = await quiet(r); ok(a0.length > 100, 'commands of connecting', a0.length); same(a0, b0, 'connecting'); let n = 0;
@@ -46,9 +46,10 @@ export default [
     await both('gain auto', () => drag(p, 'gain', -1), [() => rtlSetGain(null)]);
     for (const x of [1, -1, 35, -150, 150, 0]) await both('ppm ' + x, () => drag(p, 'ppm', x).then(() => sleep(300)), [v => rtlSetPpm(v), x]);
     for (const x of [true, false]) await both('bias tee ' + x, () => p.click('#left [data-ctl=biasTee]'), [v => rtlSetBias(v), x]);
+    for (const x of [433.92e6, 1090e6, 24.5e6, 100e6]) await both('tune ' + x, () => p.evaluate(f => { sdr.setFreq(f); }, x), [f => { setFreq(f); }, x]);
     for (const x of [true, false]) await both('direct sampling ' + x, () => p.click('#left [data-ctl=direct]'), [v => rtlSetDirect(v), x]);
-    ok(n === rates.length + gains.length + 1 + 6 + 4, 'number compared', n); clean(p); clean(r);
-  }, { alone: true }]      /* on a busy computer both programs lower the sample rate by themselves */,
+    ok(n === rates.length + gains.length + 1 + 6 + 2 + 4 + 2, 'number compared', n); clean(p); clean(r);
+  }, { alone: true }])      /* on a busy computer both programs lower the sample rate by themselves */,
   ['settings arrive in the dongle', async b => {
     const p = await b.rtl(); /* the driver raises two amplifier stages in turn until the wanted gain is reached, so it ends up to one step (4 dB) above it */
     for (const [i, db] of [[0, 0], [15, 28], [28, 49.6]]) { await drag(p, 'gain', i); await sleep(400); near((await mock(p)).gainDb, db + 1.25, 2.75, 'gain'); } await pick(p, 'rate', 1); await sleep(500); near((await mock(p)).rate, 1024000, 5, 'rate'); await p.click('#left [data-ctl=biasTee]'); await sleep(300); same((await mock(p)).bias, true, 'bias tee');
