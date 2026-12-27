@@ -1,0 +1,47 @@
+name: Checks
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      soak:
+        description: Also run the 10-minute run
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, os: ubuntu-latest }
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: webkit, os: ubuntu-latest }
+          - { browser: msedge, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm test -- --browser ${{ matrix.browser }} --strict
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-${{ matrix.browser }}, path: app/test/out/ }
+  soak:
+    if: github.event_name == 'workflow_dispatch' && inputs.soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run soak
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-soak, path: app/test/out/ }
