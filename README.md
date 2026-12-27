@@ -18,11 +18,15 @@ It is static HTML, CSS and JavaScript: no build step, no account, and the app lo
 | The dongle is in a Raspberry Pi, and you listen on a phone, tablet or computer | [Raspberry Pi](#raspberry-pi) |
 | You only want to look around | Any of them. The simulator also works in Firefox and Safari |
 
-Each installer is one line to paste. Use your normal user, without `sudo` or "Run as administrator"; it asks for a password when it needs one. Paste the same line again to update.
+Each installer is one line to paste; for Windows there is also a program to double-click. Use your normal user, without `sudo` or "Run as administrator"; it asks for a password when it needs one. Paste the same line again to update.
 
 The receiver looks the same on every system, because it runs in the browser. The pictures on this page were made on Linux, with the simulator or a simulated dongle.
 
 ### Windows 10 and 11
+
+**Without installing:** download [SDR-Advanced.exe](https://github.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/releases/download/windows/SDR-Advanced.exe) and double-click it. The browser opens with the receiver; keep the black window open while you listen, and close it to stop. The program is not signed, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**. For a dongle you need the WinUSB driver once, see step 3 below. To update, download it again.
+
+**With an icon, the `sdr-advanced` command and help with the driver:**
 
 1. Plug in the RTL-SDR.
 2. Open **PowerShell** from the Start menu, paste this line and press Enter:

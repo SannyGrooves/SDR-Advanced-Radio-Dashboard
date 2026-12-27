@@ -1,0 +1,53 @@
+# Builds SDR-Advanced.exe, tries it on Windows, and on main puts it in the release "windows" (the download link in the README).
+name: Windows program
+on:
+  push:
+    paths: ['app/**', '!app/test/**', 'installers/windows-exe/**', '.github/workflows/windows-exe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27', cache: false }
+      - run: shellcheck installers/windows-exe/build.sh && bash installers/windows-exe/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: SDR-Advanced.exe, path: installers/windows-exe/SDR-Advanced.exe, if-no-files-found: error }
+  windows:
+    name: Try it on Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: SDR-Advanced.exe, path: 'C:\Users\Public\Downloads' }
+      - shell: powershell
+        run: installers\test\windows-exe.test.ps1 C:\Users\Public\Downloads\SDR-Advanced.exe
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: windows-release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: SDR-Advanced.exe }
+      - run: |
+          printf '%s\n' 'Download **SDR-Advanced.exe** and double-click it. It needs no installation.' '' \
+            'The program is not signed, so Windows may say "Windows protected your PC". Choose **More info**, then **Run anyway**.' '' \
+            "Built from $GITHUB_SHA. SHA-256: \`$(sha256sum SDR-Advanced.exe | cut -d' ' -f1)\`" > notes.md
+          gh release view windows >/dev/null 2>&1 || gh release create windows --target "$GITHUB_SHA" --title 'SDR Advanced for Windows' --notes-file notes.md
+          gh release upload windows SDR-Advanced.exe --clobber
+          gh release edit windows --notes-file notes.md

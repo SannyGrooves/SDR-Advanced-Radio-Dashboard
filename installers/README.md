@@ -8,6 +8,8 @@ One line installs SDR Advanced and starts it. Paste it again to update.
 | macOS, in Terminal | `bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install.sh)"` |
 | Linux, in a terminal | the same line as macOS |
 
+For Windows there is also [SDR-Advanced.exe](https://github.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/releases/download/windows/SDR-Advanced.exe): one program with the whole app in it. Double-click it to start and close its window to stop. It installs nothing, needs no Python, and uses the same port, so your settings are the same as with the installed version. Options: `--port N`, `--no-browser`, `--version`. It does not set up the driver of the dongle.
+
 With a downloaded copy of the repo: double-click `install-windows.bat` or `install-mac.command`, or run `bash installers/install.sh`. macOS may refuse to open a downloaded `install-mac.command`; the line for Terminal does not have that problem.
 
 For a Raspberry Pi without a screen, that shares its dongle with other devices, use [pi/install.sh](../pi/README.md).
@@ -60,6 +62,10 @@ It runs on http://localhost:8865/, for this computer only. The older dashboard h
 With the pasted line on macOS and Linux, put a word before the options: `bash -c "$(curl ...)" sdr --yes`. On Windows: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install-windows.ps1))) -Yes`
 
 Removing leaves Python and the browser in place.
+
+## SDR-Advanced.exe
+
+The source is in `windows-exe/`. With Go installed, `bash installers/windows-exe/build.sh` builds it on any system. GitHub Actions builds it when the app changes, tries it on Windows, and on `main` replaces the download in the release `windows`. It is not signed, so Windows warns about it the first time.
 
 ## Tests
 
