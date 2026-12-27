@@ -119,7 +119,7 @@ try {
     'stop' { Stop-Server }
     'status' { $s = Get-Server; if ($s) { Write-Host "Running: http://localhost:$s/" } else { Write-Host 'Not running.'; $code = 3 } }
     'update' { Update-App }
-    'uninstall' { & (Join-Path $PSScriptRoot 'install-windows.ps1') -Uninstall -Yes:$yes }
+    'uninstall' { & (Join-Path $PSScriptRoot 'install-windows.ps1') -Uninstall -Yes:$yes -KeepCommand }      # sdr-advanced.cmd is running: it deletes itself
     { $_ -in 'help', '-h', '--help', '/?' } { Write-Host $Help }
     default { throw "unknown command: $cmd (see: sdr-advanced help)" }
   }

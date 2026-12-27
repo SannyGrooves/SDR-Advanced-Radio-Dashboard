@@ -31,11 +31,11 @@ END
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 # ---------------------------------------------------------------- server
-running() {   # sets PID and URL. The pid may belong to another program by now, so look at its command too
+running() {   # sets PID and URL. The pid may belong to another program by now, so look at its command too (a Mac has no /proc)
   local port
   { read -r PID port < "$STATE"; } 2>/dev/null || return 1
   URL="http://localhost:$port/"
-  case "$(ps -ww -p "$PID" -o command= 2>/dev/null)" in *"$APP/tools/sdr-server."*) return 0 ;; *) return 1 ;; esac
+  case "$(tr '\0' ' ' 2>/dev/null < "/proc/$PID/cmdline" || ps -ww -p "$PID" -o command= 2>/dev/null)" in *"$APP/tools/sdr-server."*) return 0 ;; *) return 1 ;; esac
 }
 answers() { curl -sf -o /dev/null --noproxy '*' --max-time 2 "http://127.0.0.1:$1/index.html"; }
 port_free() {   # curl: 7 = nothing listens there
