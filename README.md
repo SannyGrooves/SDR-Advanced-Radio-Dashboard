@@ -217,20 +217,18 @@ These controls are on the right of the screen, or under **Bediening** on a phone
 <table>
 <tr><td width="270" valign="top"><img src="docs/images/bediening.jpg" width="250" alt="The receiver controls"></td><td valign="top">
 
-| Setting | What it does |
-| --- | --- |
-| **Afstemmen** | Tuning knob, step, VFO A and B, and **Vergrendel** (lock) |
-| **Modus** | LSB, USB, CW, CW-R, AM, NFM or WFM |
-| **Filter** | Wide, normal or narrow, or your own width. **Breedte automatisch** measures the signal |
-| **Volume**, **Uitvoer** | Volume, and the left speaker, the right one or both |
-| **Squelch**, **Drempel** | Silence when there is no signal, and its threshold |
-| **Tunerversterking** | Gain of the dongle, automatic or 0 to 49.6 dB. With the simulator, the strength of its signals is here |
-| **AGC** | How fast the automatic volume reacts: fast, normal, slow or off |
-| **Ruisonderdrukking**, **Sterkte** | Noise reduction and its strength |
-| **Stoorpulsen (NB)** | Noise blanker for clicks, off, 1 or 2 |
-| **Fluittonen automatisch weg** | Removes whistles by itself |
-| **Notchfilter**, **Notch op** | Removes one whistle, at the frequency you set |
-| **De-emphasis (FM)** | 50 µs for Europe, 75 µs for North America |
+- **Afstemmen**: Tuning knob, step, VFO A and B, and **Vergrendel** (lock)
+- **Modus**: LSB, USB, CW, CW-R, AM, NFM or WFM
+- **Filter**: Wide, normal or narrow, or your own width. **Breedte automatisch** measures the signal
+- **Volume**, **Uitvoer**: Volume, and the left speaker, the right one or both
+- **Squelch**, **Drempel**: Silence when there is no signal, and its threshold
+- **Tunerversterking**: Gain of the dongle, automatic or 0 to 49.6 dB. With the simulator, the strength of its signals is here
+- **AGC**: How fast the automatic volume reacts: fast, normal, slow or off
+- **Ruisonderdrukking**, **Sterkte**: Noise reduction and its strength
+- **Stoorpulsen (NB)**: Noise blanker for clicks, off, 1 or 2
+- **Fluittonen automatisch weg**: Removes whistles by itself
+- **Notchfilter**, **Notch op**: Removes one whistle, at the frequency you set
+- **De-emphasis (FM)**: 50 µs for Europe, 75 µs for North America
 
 </td></tr>
 </table>
@@ -242,16 +240,14 @@ These settings are in the panel **RTL-SDR**.
 <table>
 <tr><td width="270" valign="top"><img src="docs/images/dongle.jpg" width="250" alt="The RTL-SDR panel"></td><td valign="top">
 
-| Setting | What it does |
-| --- | --- |
-| **Samplerate** | How much of the band the dongle receives at once: 0.25 to 3.2 MS/s, normally 2.048. Above 2.4 the dongle can lose samples |
-| **Tunerversterking** | Gain. Lower it when **Overstuurd** (overload) stays well above 0 % |
-| **PPM-correctie** | Corrects the frequency of the dongle, -150 to +150 ppm |
-| **Bias-tee** | Puts voltage on the antenna input, for an amplifier or active antenna that needs it. An antenna that shorts it can damage the dongle. It is off again at every start |
-| **Direct sampling (Q)** | Short wave, 0.5 to 28.8 MHz, on dongles such as the Blog V3. A Blog V4 does not need it |
-| **Naast de middenpiek afstemmen** | Keeps the peak in the middle of the received band out of your signal. Leave it on |
-| **USB-leesopdrachten** | Number of USB reads at a time, 4 to 16. Not on a Raspberry Pi |
-| **Simulatie: Samplerate** | Bandwidth of the simulator |
+- **Samplerate**: How much of the band the dongle receives at once: 0.25 to 3.2 MS/s, normally 2.048. Above 2.4 the dongle can lose samples
+- **Tunerversterking**: Gain. Lower it when **Overstuurd** (overload) stays well above 0 %
+- **PPM-correctie**: Corrects the frequency of the dongle, -150 to +150 ppm
+- **Bias-tee**: Puts voltage on the antenna input, for an amplifier or active antenna that needs it. An antenna that shorts it can damage the dongle. It is off again at every start
+- **Direct sampling (Q)**: Short wave, 0.5 to 28.8 MHz, on dongles such as the Blog V3. A Blog V4 does not need it
+- **Naast de middenpiek afstemmen**: Keeps the peak in the middle of the received band out of your signal. Leave it on
+- **USB-leesopdrachten**: Number of USB reads at a time, 4 to 16. Not on a Raspberry Pi
+- **Simulatie: Samplerate**: Bandwidth of the simulator
 
 </td></tr>
 </table>
@@ -263,17 +259,15 @@ These settings are in the panel **Beeld**.
 <table>
 <tr><td width="270" valign="top"><img src="docs/images/beeld.jpg" width="250" alt="The picture panel"></td><td valign="top">
 
-| Setting | What it does |
-| --- | --- |
-| **Breedte** | How much of the band you see |
-| **Frequentie in het midden houden** | Keeps your frequency in the middle |
-| **3D-spectrum** | The last seconds as a landscape |
-| **Niveau** | Automatic, or your own bottom and top in dBm |
-| **Middeling** | Makes the line smoother |
-| **Pieken vasthouden** | Keeps the highest values, useful for short signals |
-| **Waterval** | Speed and colours of the waterfall |
-| **Banden onder de schaal** | Colours of the band plan below the scale |
-| **Namen in het spectrum** | Station names in the spectrum |
+- **Breedte**: How much of the band you see
+- **Frequentie in het midden houden**: Keeps your frequency in the middle
+- **3D-spectrum**: The last seconds as a landscape
+- **Niveau**: Automatic, or your own bottom and top in dBm
+- **Middeling**: Makes the line smoother
+- **Pieken vasthouden**: Keeps the highest values, useful for short signals
+- **Waterval**: Speed and colours of the waterfall
+- **Banden onder de schaal**: Colours of the band plan below the scale
+- **Namen in het spectrum**: Station names in the spectrum
 
 </td></tr>
 </table>
@@ -348,5 +342,5 @@ npm run soak
 
 - `app/js/vendor/webrtlsdr.js` is under the Apache License 2.0. Its [licence](app/js/vendor/LICENSE-webrtlsdr.txt) and [notice](app/js/vendor/NOTICE-webrtlsdr.txt) are next to it.
 - The short-wave list comes from EiBi, the airfields from OurAirports. The app names them below the list.
-- SOURCE has no licence file, so none was added here.
+- sdr-radio-dashboard has no licence file, so none was added here.
 - `skysdr-images/` holds screenshots of another program that were used as an example for the layout. The app does not use them and is not connected with that program.
