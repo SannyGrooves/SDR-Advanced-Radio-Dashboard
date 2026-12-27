@@ -20,7 +20,25 @@ It is static HTML, CSS and JavaScript: no build step, no account, and nothing is
 
 What is missing is in [missingfeatures.md](missingfeatures.md). Those controls are disabled and say "Nog niet beschikbaar".
 
-## Start
+## Install and start
+
+Paste one line. It installs what is missing, starts SDR Advanced and opens the browser.
+
+**Windows 10 / 11**, in PowerShell:
+
+```
+irm https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install-windows.ps1 | iex
+```
+
+**macOS**, in Terminal, and **Linux**, in a terminal:
+
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install.sh)"
+```
+
+After that, start it with the **SDR Advanced** icon or by typing `sdr-advanced`. Stop it with `sdr-advanced stop`, update it with `sdr-advanced update`. Options, removing and what is changed on your computer: [installers/README.md](installers/README.md).
+
+## Start without installing
 
 You need Python 3.7 or newer, or Perl.
 
@@ -69,6 +87,7 @@ npm run soak
 
 | | |
 | --- | --- |
+| [installers/README.md](installers/README.md) | Installing, starting and removing |
 | [development.md](development.md) | Phases, decisions and risks |
 | [reports/](reports/) | A report for each phase |
 | [compatibility.md](compatibility.md) | Each check by browser and tuner |
