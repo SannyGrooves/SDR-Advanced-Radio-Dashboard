@@ -34,7 +34,7 @@ export function show(id, keep) {
   S.panel = id; const p = PANELS[id];
   if (p && !made[id]) { const el = h('div.panel', { id: 'panel-' + id, 'data-panel': id }, h('header.phead', h('h2', t('p_' + id)), h('button.btn.sq', { type: 'button', 'data-ctl': 'panelClose', 'aria-label': t('close'), title: t('close'), onclick: () => show('receiver') }, '×')), h('div.pbody', p[1]())); made[id] = el; left.append(el); }
   for (const [k, el] of Object.entries(made)) el.hidden = k !== id;
-  document.body.dataset.panel = id; left.hidden = !p && id !== 'more'; made.more.hidden = id !== 'more'; document.body.classList.toggle('wide', !!(p && p[2])); changed();
+  document.body.dataset.panel = id; left.hidden = !p && id !== 'more'; made.more.hidden = id !== 'more'; document.body.classList.toggle('wide', !!(p && p[2])); changed(); if (made[id] && status) refresh();      // fill it now, not at the next picture
 }
 
 /* ---------- the shell ---------- */

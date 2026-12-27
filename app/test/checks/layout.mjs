@@ -6,7 +6,7 @@ const PANELS = ['receiver', 'deck', 'more', 'rtl', 'presets', 'memories', 'libra
 const inspect = () => {
   const bad = [], vis = e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden', name = e => (e.dataset.ctl || e.dataset.out || e.dataset.panelBtn || e.className || e.tagName) + ' "' + (e.textContent || '').slice(0, 24) + '"', W = innerWidth, H = innerHeight;
   const d = document.scrollingElement; if (d.scrollWidth > W || d.scrollHeight > H) bad.push('the page scrolls: ' + d.scrollWidth + 'x' + d.scrollHeight);
-  for (const e of document.querySelectorAll('#right, .pbody, .panel, #top, #replay, #main, #tabs')) if (vis(e) && e.scrollWidth > e.clientWidth + 1) bad.push('scrolls sideways: ' + (e.id || e.className) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+  for (const e of document.querySelectorAll('#right, .pbody, .panel, #top, #replay, #main, #tabs, #status')) if (vis(e) && e.scrollWidth > e.clientWidth + 1) bad.push('scrolls sideways: ' + (e.id || e.className) + ' ' + e.scrollWidth + '>' + e.clientWidth);
   const scroller = e => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY + getComputedStyle(p).overflowX)) return p; return null; };
   const list = [...document.querySelectorAll('button, input:not([hidden]), select, textarea, output, .freq, .smeter, .knob, .sv, h2, h3, h4, .note, .tag')].filter(vis), boxes = [];
   for (const e of list) {
