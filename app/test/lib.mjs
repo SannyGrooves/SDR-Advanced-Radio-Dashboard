@@ -24,12 +24,12 @@ export function ok(v, what, got) { if (!v) throw new Fail(what + (got === undefi
 export const same = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), what, { got: a, expected: b });
 export const near = (a, b, tol, what) => ok(Math.abs(a - b) <= tol, what, { got: a, expected: b, tol });
 
-/* one browser with a base address; every check gets fresh pages with an own storage */
+/* one browser with the address of the project and that of the app; every check gets fresh pages with an own storage */
 export class Bench {
-  constructor(browser, name, base) { this.browser = browser; this.name = name; this.base = base; this.open_ = []; }
+  constructor(browser, name, base, appUrl) { this.browser = browser; this.name = name; this.base = base; this.app = appUrl || base + 'app/'; this.open_ = []; }
   get chromium() { return this.name === 'chromium' || this.name === 'msedge'; }
-  /* mock: options of mock-usb.js; allow: errors that belong to the check; storage: settings from an earlier visit */
-  async page({ mock, w = 1280, h = 800, touch = false, allow = null, storage, init, app = 'app/index.html', start = true, search = '', context, scale = 1 } = {}) {
+  /* ref: a page of the reference program instead of the app; mock: options of mock-usb.js; allow: errors that belong to the check; storage: settings from an earlier visit */
+  async page({ mock, w = 1280, h = 800, touch = false, allow = null, storage, init, ref = '', start = true, search = '', context, scale = 1 } = {}) {
     const ctx = context || await this.browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, deviceScaleFactor: scale, ...(this.chromium ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
     if (!context) this.open_.push(ctx);
     const p = await ctx.newPage(); p.errors = []; p.loaded = []; const bad = s => { if (!allow || !allow.test(s)) p.errors.push(s); };
@@ -40,12 +40,12 @@ export class Bench {
     if (storage) await p.addInitScript(s => { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); localStorage.setItem('sdr-advanced-v1', JSON.stringify(s)); } }, storage);
     if (init) await p.addInitScript(init);
     if (mock) {
-      if (app.startsWith('app/')) await p.addInitScript({ content: MOCK });
+      if (!ref) await p.addInitScript({ content: MOCK });
       await ctx.route('**/test/mock-usb.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK }));      // the reference gets the version with the log
     }
     const q = [mock && 'mock=' + mock, search].filter(Boolean).join('&');
-    await p.goto(this.base + app + (q ? '?' + q : ''));
-    if (start && app.startsWith('app/')) await p.waitForFunction(() => window.sdrStarted && sdr.M.specs > 2, null, { timeout: 20000 });
+    await p.goto((ref ? this.base + ref : this.app + 'index.html') + (q ? '?' + q : ''));
+    if (start && !ref) await p.waitForFunction(() => window.sdrStarted && sdr.M.specs > 2, null, { timeout: 20000 });
     return p;
   }
   /* a page with the mock dongle connected, sound on */

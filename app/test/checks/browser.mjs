@@ -6,7 +6,7 @@ export default [
     const a = await p.evaluate(() => sdr.M.specs); await sleep(2000); const r = await p.evaluate(() => ({ specs: sdr.M.specs, kind: sdr.A.kind, pill: document.querySelector('[data-ctl=sourcePill]').textContent, rate: sdr.M.rateMeas }));
     ok(r.specs - a > 20, 'pictures keep coming', r.specs - a); same(r.pill, 'SIMULATIE', 'the simulation is labelled'); ok(r.rate > 0.9 * 1024000, 'rate', r.rate); clean(p);
   }],
-  ['everything the page loads comes from app/ on its own server', async b => { const p = await b.page(); await p.evaluate(() => sdr.show('library', true)); await sleep(1500); const bad = p.loaded.filter(u => !u.startsWith(b.base + 'app/') && !u.startsWith('data:') && !u.startsWith('blob:')); same(bad, [], 'other addresses'); clean(p); }],
+  ['everything the page loads comes from app/ on its own server', async b => { const p = await b.page(); await p.evaluate(() => sdr.show('library', true)); await sleep(1500); const bad = p.loaded.filter(u => !u.startsWith(b.app) && !u.startsWith('data:') && !u.startsWith('blob:')); same(bad, [], 'other addresses'); clean(p); }],
   ['without WebUSB: a clear message, and the simulator goes on', async b => {
     const p = await b.page({ init: () => { if ('usb' in Navigator.prototype) delete Navigator.prototype.usb; } }); await sleep(300);
     ok(/Chrome of Edge/.test(await p.textContent('#toast')), 'message at the start', await p.textContent('#toast')); await p.click('[data-ctl=sourcePill]'); await p.click('[data-ctl=connect]');

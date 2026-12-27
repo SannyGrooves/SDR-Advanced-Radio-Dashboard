@@ -34,7 +34,7 @@ export default [
   ['V4: short wave without direct sampling', async b => { const p = await b.rtl('v4'); same(await p.evaluate(() => sdr.RTL.ranges()), [[500e3, 1766e6]], 'range'); await p.evaluate(() => { sdr.setFreq(7.2e6); }); await sleep(600); same(await p.evaluate(() => sdr.S.oor), false, 'in range'); clean(p); }],
   ['every setting sends the same commands as SOURCE', async b => {
     /* both programs with the same mock; after every setting all writes to the device are compared */
-    const p = await b.rtl('rtl', { storage: { srcPref: 'sim', rtlRate: 2048000 } }), r = await b.page({ mock: 'rtl', app: REF + '/index.html', allow: /favicon|404|401|stations|log/ }); await r.waitForFunction(() => typeof RTL !== 'undefined' && M.at > 0);
+    const p = await b.rtl('rtl', { storage: { srcPref: 'sim', rtlRate: 2048000 } }), r = await b.page({ mock: 'rtl', ref: REF + '/index.html', allow: /favicon|404|401|stations|log/ }); await r.waitForFunction(() => typeof RTL !== 'undefined' && M.at > 0);
     await r.evaluate(() => cardOpen()); await r.click('#ccRtl'); await r.waitForFunction(() => SRC === RTL && M.rtlStats, null, { timeout: 15000 }); await sleep(1200);
     const quiet = async x => { let n = -1; for (let i = 0; i < 40; i++) { const m = await x.evaluate(() => __mockUsb.log.length); if (m === n) return x.evaluate(() => __mockUsb.log.splice(0)); n = m; await sleep(150); } throw new Error('never quiet'); };
     const a0 = await quiet(p), b0 = await quiet(r); ok(a0.length > 100, 'commands of connecting', a0.length); same(a0, b0, 'connecting'); let n = 0;

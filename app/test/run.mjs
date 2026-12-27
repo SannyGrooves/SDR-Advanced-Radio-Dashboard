@@ -1,7 +1,7 @@
 /* run.mjs - all checks with one command:  npm test
  *   node app/test/run.mjs [--browser chromium,firefox,webkit,msedge] [--only text] [--base http://localhost:8765/] [--strict]
  * Without --browser: every browser that is installed. --strict: a browser that is missing is a failure (used in CI).
- * --base: test a server that is running already and serves the project folder. Results are written to app/test/out/. */
+ * --base: test the app on a server that is running already, such as that of app/tools/sdr-server.py. Results are written to app/test/out/. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,7 +13,7 @@ const SUITES = [['static', 'C', 'node'], ['browser', 'A', 'all'], ['controls', '
 const want = arg('browser', 'chromium,firefox,webkit,msedge').split(','), only = arg('only', ''), results = [];
 const suites = []; for (const [n, part, where] of SUITES) { const f = new URL('./checks/' + n + '.mjs', import.meta.url); if (fs.existsSync(f)) suites.push({ n, part, where, list: (await import(f)).default }); }
 fs.mkdirSync(OUT, { recursive: true });
-const srv = arg('base') ? { url: arg('base'), close() {} } : await serve();
+const srv = await serve();
 
 async function one(env, s, [name, fn, o], bench) {
   if (only && !(s.n + ' ' + name).includes(only)) return;
@@ -34,7 +34,7 @@ for (const env of want) {
   }
   /* a few checks at the same time, each in its own browser; the ones about timing alone */
   const jobs = suites.filter(s => s.where === 'all' || (s.where === 'chromium' && engine === 'chromium')).flatMap(s => s.list.filter(c => !c[2]?.only || c[2].only.includes(engine)).map(c => [s, c])), par = jobs.filter(j => !j[1][2]?.alone), alone = jobs.filter(j => j[1][2]?.alone);
-  const work = async list => { const b = await make(); for (let j; (j = list.shift());) await one(env, j[0], j[1], new Bench(b, env, srv.url)); await b.close(); };
+  const work = async list => { const b = await make(); for (let j; (j = list.shift());) await one(env, j[0], j[1], new Bench(b, env, srv.url, arg('base'))); await b.close(); };
   await Promise.all(Array.from({ length: +arg('jobs', process.env.CI ? 1 : 2) }, () => work(par))); await work(alone);
 }
 srv.close();
