@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Advanced SDR radio: architecture</title><link rel="stylesheet" href="doc.css"></head>
+<body>
+<section class="cover">
+<h1>Advanced SDR radio: architecture</h1>
+<p class="sub">How SDR Advanced turns USB samples into sound and pictures, inside a browser</p>
+<figure><img src="../diagrams/overview.svg" alt="Overview"><figcaption>One page does the work. The web server only hands out files.</figcaption></figure>
+<p>SDR Advanced is a set of static files: HTML, CSS and JavaScript, without a build step. The page reads an RTL-SDR dongle over WebUSB, does all signal processing itself, and draws the interface. Without a dongle, a simulator makes the samples. Nothing is loaded from the internet and nothing is sent.</p>
+<div class="warn"><b>Checked with a mock, not yet with hardware.</b> The USB part was tested against an imitation of the RTL2832U. The 19 steps for the first test with a dongle are in <code>reports/phase-1-report.md</code>.</div>
+<nav class="toc"><b>Contents</b><ol>
+<li><a href="#install">Installing and starting</a></li><li><a href="#threads">Threads</a></li><li><a href="#usb">From the dongle to samples</a></li><li><a href="#dsp">Signal processing</a></li><li><a href="#sound">Sound without gaps</a></li><li><a href="#gui">The interface</a></li><li><a href="#stations">Stations and storage</a></li><li><a href="#recover">When something fails</a></li><li><a href="#security">Security and privacy</a></li><li><a href="#files">Files, tests and limits</a></li>
+</ol></nav>
+</section>
+
+<h2 id="install">1. Installing and starting</h2>
+<p>A browser allows workers and USB only on <code>https://</code> or <code>http://localhost</code>, so the files need a small local web server. The installers arrange that server, a browser with WebUSB and access to the dongle.</p>
+<figure><img src="../diagrams/install.svg" alt="Installing and starting"></figure>
+<table><thead><tr><th></th><th>Windows</th><th>macOS</th><th>Linux</th></tr></thead>
+<tr><td>Program</td><td><code>%LOCALAPPDATA%\Programs\SDR-Advanced</code></td><td><code>~/Library/Application Support/SDR-Advanced</code></td><td><code>~/.local/share/sdr-advanced</code></td></tr>
+<tr><td>Command</td><td><code>sdr-advanced.cmd</code>, in the WindowsApps folder of the user</td><td colspan="2"><code>~/.local/bin/sdr-advanced</code></td></tr>
+<tr><td>Server</td><td>Python</td><td>Perl, part of macOS</td><td>Python or Perl</td></tr>
+<tr><td>Dongle</td><td>WinUSB driver through Zadig</td><td>nothing needed</td><td>udev rule, and the television driver is blocked</td></tr></table>
+<p>The older SDR console has its own command, folders and port 8765, so both can be installed side by side.</p>
+
+<h2 id="threads" class="new">2. Threads</h2>
+<p>The work is split over threads, so a slow drawing cannot stop the sound and a slow calculation cannot stop the controls. Samples and sound go directly between workers over message channels, without passing through the page.</p>
+<figure><img src="../diagrams/threads.svg" alt="Threads"></figure>
+<table><thead><tr><th>Thread</th><th>Task</th></tr></thead>
+<tr><td>Page</td><td>settings, tuning, connecting, watching the other threads, and all drawing</td></tr>
+<tr><td>USB worker</td><td>reads the dongle and sets the tuner, through <code>webrtlsdr.js</code></td></tr>
+<tr><td>SIM worker</td><td>makes the samples of the invented stations when no dongle is used</td></tr>
+<tr><td>DSP worker</td><td>turns samples into sound, meter values and spectra</td></tr>
+<tr><td>Audio thread</td><td>an AudioWorklet with the buffer that feeds the speakers</td></tr>
+<tr><td>Station worker</td><td>reads, searches and sorts the station lists</td></tr></table>
+<p>The dongle and the simulator have the same interface: start, stop, tune, set the rate and tell the range. The rest of the app does not need to know which of the two is active. In a browser that cannot use USB inside a worker, the page itself reads the dongle.</p>
+
+<h2 id="usb" class="new">3. From the dongle to samples</h2>
+<p>The dongle sends a window of the radio band as pairs of 8-bit numbers, called IQ samples. At the standard rate of 2.048 MS/s the window is 2.048 MHz wide.</p>
+<figure><img src="../diagrams/iq-window.svg" alt="The IQ window"><figcaption>The tuner stands an eighth of the rate beside the signal, so its spike in the centre falls outside the filter.</figcaption></figure>
+<table class="nw"><tr><td>Sample rates</td><td>0.25, 1.024, 1.4, 1.8, 1.92, 2.048, 2.4, 2.56, 2.88 and 3.2 MS/s. Above 2.4 the app warns about lost samples</td></tr>
+<tr><td>Usable part</td><td>90 % of the window for listening. The edges are weakened by the filter in the dongle</td></tr>
+<tr><td>Tuning</td><td>inside the window only the software moves; outside it the tuner is set again</td></tr>
+<tr><td>Blocks</td><td>32 ms each, with 8 reads waiting at the dongle</td></tr>
+<tr><td>Queue</td><td>at most 8 blocks to the DSP worker. When it cannot keep up, blocks are dropped and counted</td></tr>
+<tr><td>Tuners</td><td>R820T, R820T2 and R828D: 24 to 1766 MHz. Direct sampling: 0.5 to 28.8 MHz. RTL-SDR Blog V4: 0.5 to 1766 MHz</td></tr></table>
+
+<h2 id="dsp" class="new">4. Signal processing</h2>
+<p>Each block of samples goes through three paths. Listening comes first: when the worker is more than 120 ms late, it skips pictures and keeps the sound going.</p>
+<figure><img src="../diagrams/dsp.svg" alt="The DSP worker"></figure>
+<h3>Listening path</h3>
+<ol><li><b>Mixer.</b> A numeric oscillator shifts the station to 0 Hz.</li><li><b>Decimation.</b> Half-band filters halve the rate again and again, until it fits the mode.</li><li><b>Noise blanker</b> (optional). Takes out short pulses before the filter can smear them.</li><li><b>Channel filter.</b> A complex FIR filter, with separate lower and upper edges.</li><li><b>Demodulator</b> for LSB, USB, CW, AM, narrow FM or broadcast FM.</li><li><b>Resampler</b> to the rate of the sound card. It can run up to 1.5 % faster or slower, see chapter 5.</li><li><b>Audio stage.</b> AGC, noise reduction, automatic notch, notch, squelch and volume.</li></ol>
+<table><thead><tr><th>Mode</th><th>Wide / normal / narrow filter</th><th>Tuning step</th></tr></thead>
+<tr><td>LSB, USB</td><td>3.0 / 2.4 / 1.8 kHz</td><td>100 Hz</td></tr><tr><td>CW, CW-R</td><td>1200 / 500 / 250 Hz</td><td>10 Hz</td></tr><tr><td>AM</td><td>9 / 6 / 3 kHz</td><td>5 kHz</td></tr><tr><td>NFM</td><td>15 / 12 / 7 kHz</td><td>12.5 kHz</td></tr><tr><td>WFM</td><td>220 / 180 / 150 kHz</td><td>100 kHz</td></tr></table>
+<h3>Picture, noise and width</h3>
+<p>The picture path mixes and decimates to the part of the band that is on screen, so zooming in gives real detail. The wide path looks at the whole window; its median is the noise level that the signal-to-noise figure, the squelch and the scanner compare with. On request, a third measurement collects 0.8 seconds of spectrum to find out how wide a signal is.</p>
+
+<h2 id="sound" class="new">5. Sound without gaps</h2>
+<p>The dongle and the sound card each have their own clock, and these never run at exactly the same speed. A ring buffer in the audio thread takes up the difference. It reports how full it is, and the resampler runs slightly faster or slower to keep it near its target.</p>
+<figure><img src="../diagrams/buffer.svg" alt="The sound buffer"></figure>
+<p>Playback starts when 0.20 seconds of sound are ready. If the buffer grows past 0.6 seconds, for example after the computer was asleep, it jumps back to 0.22 seconds, so the delay does not build up. The status line shows the buffer and counts the interruptions. In a browser without AudioWorklet, an older audio node does the same work.</p>
+
+<h2 id="gui" class="new">6. The interface</h2>
+<figure><img src="../images/ontvanger.jpg" alt="The interface"><figcaption>The interface is in Dutch. All its text is in one file, <code>app/text/nl.js</code>, so another language can be added.</figcaption></figure>
+<table class="nw"><tr><td>State</td><td><code>state.js</code> holds all settings in one object; the page draws from it, and changes are saved</td></tr>
+<tr><td>Spectrum, waterfall</td><td>drawn on canvas, 1,024 points, at most 25 times a second; the waterfall keeps 60 seconds</td></tr>
+<tr><td>3D view</td><td>drawn with WebGL 2 from the same spectra</td></tr>
+<tr><td>Controls</td><td>work with mouse, touch and keyboard; the same panels move to the bottom on a phone</td></tr>
+<tr><td>Not built yet</td><td>those controls are disabled and say “Nog niet beschikbaar”; no invented results are shown</td></tr></table>
+<div class="two low"><figure><img src="../images/tablet.jpg" alt="Tablet"><figcaption>Tablet, 768 pixels wide</figcaption></figure><figure><img src="../images/telefoon.jpg" alt="Phone"><figcaption>Phone, 390 pixels wide</figcaption></figure></div>
+
+<h2 id="stations" class="new">7. Stations and storage</h2>
+<figure><img src="../diagrams/stations.svg" alt="Stations and storage"></figure>
+<p>The library holds 14,983 stations and 208 presets. The short-wave list comes from EiBi and the airfields from OurAirports. Searching happens in a worker, and only the rows in sight exist on the page, so a long list stays quick.</p>
+<p>Storage belongs to the browser and to the address. Another browser, or another port, starts empty. Clearing the website data removes it. The bias tee and mute are never remembered.</p>
+
+<h2 id="recover" class="new">8. When something fails</h2>
+<figure><img src="../diagrams/source.svg" alt="Switching between simulation and dongle"></figure>
+<table><thead><tr><th>Problem</th><th>What the app does</th></tr></thead>
+<tr><td>No samples for 1.5 s, or more than 8 failed reads in a row</td><td>treats the dongle as gone, continues with the simulation and says so</td></tr>
+<tr><td>Dongle was unplugged</td><td>connects again when it is back, after 1.5, 5, 15 and 60 seconds</td></tr>
+<tr><td>Another program holds the dongle</td><td>tries again after 0.4, 0.8 and 1.5 seconds, then explains it with steps for this system</td></tr>
+<tr><td>Second tab with the app</td><td>the tabs agree through a broadcast channel; one of them has the dongle</td></tr>
+<tr><td>DSP worker gives no answer for 4 s</td><td>replaces the worker, at most 6 times</td></tr>
+<tr><td>Computer too slow for the rate</td><td>warns, and goes to a lower sample rate when that is not enough</td></tr>
+<tr><td>No sound</td><td>a sound check names the cause and offers a button for it</td></tr></table>
+
+<h2 id="security">9. Security and privacy</h2>
+<ul><li>The server listens on <code>127.0.0.1</code> only: other devices cannot reach it. It refuses hidden files and folder listings.</li><li>The request that stops the server needs a special header, so another website cannot send it by accident.</li><li>The browser gives access to a dongle only after you choose it in its own window.</li><li>The page loads nothing from other servers. An imported station list stays in the browser.</li><li>The copied diagnosis leaves out the serial number of the dongle and your memories.</li><li>The installers work for one user. They ask for a password only for packages, the USB rule on Linux and the driver on Windows.</li></ul>
+
+<h2 id="files" class="new">10. Files, tests and limits</h2>
+<table class="nw"><thead><tr><th>Place</th><th>Contents</th></tr></thead>
+<tr><td><code>app/ui/</code></td><td>the interface: receiver, connection, sound, spectrum, panels, scanner, library</td></tr>
+<tr><td><code>app/js/</code></td><td>workers: <code>dsp-worker.js</code>, <code>usb-worker.js</code>, <code>sim-worker.js</code>, <code>stations-worker.js</code>, <code>audio-worklet.js</code>, with <code>engine.js</code>, <code>scene.js</code> and the sources</td></tr>
+<tr><td><code>app/js/vendor/</code></td><td><code>webrtlsdr.js</code> 3.0.7, Apache License 2.0</td></tr>
+<tr><td><code>app/text/</code>, <code>app/data/</code></td><td>Dutch text; station library</td></tr>
+<tr><td><code>app/tools/</code></td><td>the web server, in Python and in Perl</td></tr>
+<tr><td><code>app/test/</code></td><td>checks in Chromium, Firefox, WebKit and Edge, with the mock dongle; a 10-minute run</td></tr>
+<tr><td><code>installers/</code></td><td>installers, launchers and their tests</td></tr>
+<tr><td><code>docs/src/</code></td><td>the source of this document and of the manual: <code>npm run docs</code></td></tr></table>
+<h3>Limits</h3>
+<ul><li>Reception is mono. Recording, RDS, decoders, satellite passes and space weather are not built yet; see <code>missingfeatures.md</code>.</li><li>The tuner works in steps, so SSB and CW can be up to 27.5 Hz off at 125 MHz, and more at higher frequencies.</li><li>The S-meter is an estimate. An RTL-SDR is not calibrated.</li><li>USB reception needs Chrome or Edge. Other browsers run the simulator.</li></ul>
+<p class="dim">The radio code comes from <a href="https://github.com/SannyGrooves/sdr-radio-dashboard">sdr-radio-dashboard</a>. The diagrams are adapted from that project's documentation.</p>
+</body></html>

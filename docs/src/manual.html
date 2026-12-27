@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="nl">
+<head><meta charset="utf-8"><title>Handleiding SDR Advanced</title><link rel="stylesheet" href="doc.css"></head>
+<body>
+<section class="cover">
+<h1>Handleiding SDR Advanced</h1>
+<p class="sub">Radio-ontvanger in de browser voor een RTL-SDR-dongle</p>
+<figure><img src="../images/ontvanger.jpg" alt="Het hoofdscherm van SDR Advanced"><figcaption>Het hoofdscherm. De zenders op deze foto komen uit de simulatie.</figcaption></figure>
+<p>Met een <b>RTL-SDR-dongle</b> ontvang je radiosignalen van 24 tot 1766 MHz, en met sommige dongles ook kortegolf. Zonder dongle draait de app als <b>simulatie</b> met verzonnen zenders, zodat je alles kunt uitproberen. Alles gebeurt op je eigen computer: de app haalt niets van internet en verstuurt niets.</p>
+<div class="warn"><b>Nog niet getest met een echte dongle.</b> Alles rond USB is gecontroleerd met een nagebootste dongle. Werkt er iets niet, klik dan op <i>Diagnose kopiëren</i> (hoofdstuk 12) en bewaar de tekst.</div>
+<nav class="toc"><b>Inhoud</b><ol>
+<li><a href="#installeren">Installeren en starten</a></li><li><a href="#scherm">Het scherm</a></li><li><a href="#dongle">De dongle verbinden</a></li><li><a href="#afstemmen">Afstemmen</a></li><li><a href="#bediening">Modus, filter en geluid</a></li><li><a href="#beeld">Spectrum en waterval</a></li><li><a href="#zenders">Presets, geheugens en zenders</a></li><li><a href="#scanner">Scanner en autoscan</a></li><li><a href="#toetsen">Sneltoetsen</a></li><li><a href="#mobiel">Telefoon en tablet</a></li><li><a href="#nietaf">Wat nog niet werkt</a></li><li><a href="#problemen">Problemen oplossen</a></li>
+</ol></nav>
+</section>
+
+<h2 id="installeren">1. Installeren en starten</h2>
+<p>Eén regel installeert wat ontbreekt, start SDR Advanced en opent de browser. Gebruik je gewone gebruiker, zonder <code>sudo</code> of “Als administrator uitvoeren”.</p>
+<h3>Windows 10 en 11: plak in PowerShell</h3>
+<pre>irm https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install-windows.ps1 | iex</pre>
+<h3>Mac: plak in Terminal. Linux: plak in een terminal</h3>
+<pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install.sh)"</pre>
+<table><thead><tr><th></th><th>Windows</th><th>Mac</th><th>Linux</th></tr></thead>
+<tr><td>Webserver</td><td>installeert Python als het ontbreekt</td><td>gebruikt Perl, dat al in macOS zit</td><td>gebruikt Python of Perl; installeert Python als beide ontbreken</td></tr>
+<tr><td>Browser</td><td>Edge zit al in Windows</td><td>biedt Google Chrome aan als er geen geschikte browser is</td><td>biedt Google Chrome of Chromium aan</td></tr>
+<tr><td>Dongle</td><td>biedt Zadig aan als de WinUSB-driver ontbreekt</td><td>niets nodig</td><td>regelt de USB-toegang en zet de tv-driver uit</td></tr>
+</table>
+<h3>Daarna starten</h3>
+<p>Klik op <b>SDR Advanced</b> in het startmenu of op het bureaublad (Windows), in <code>~/Applications</code> of via Spotlight (Mac), of in het programmamenu (Linux). Of typ een opdracht:</p>
+<table class="nw"><thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tr><td><code>sdr-advanced</code></td><td>starten en de browser openen; met <code>--port N</code> op een andere poort, met <code>--no-browser</code> zonder browser</td></tr>
+<tr><td><code>sdr-advanced stop</code></td><td>de webserver stoppen</td></tr>
+<tr><td><code>sdr-advanced status</code></td><td>tonen of hij draait, en op welk adres</td></tr>
+<tr><td><code>sdr-advanced update</code></td><td>de nieuwste versie installeren</td></tr>
+<tr><td><code>sdr-advanced uninstall</code></td><td>alles weer verwijderen; Python en de browser blijven staan</td></tr></table>
+<p>Kent een venster dat al openstond de opdracht nog niet, open dan een nieuw venster. Op Mac en Linux werkt ook <code>~/.local/bin/sdr-advanced</code>.</p>
+<p>De app draait op <code>http://localhost:8865/</code> en is alleen vanaf je eigen computer te bereiken. De oudere SDR-console gebruikt <code>sdr-console</code> en poort 8765, dus je kunt ze naast elkaar gebruiken.</p>
+<div class="note">Instellingen, geheugens en je eigen zenderlijst staan in de browser en horen bij het adres. Op een andere poort of in een andere browser begin je dus met lege geheugens.</div>
+
+<h2 id="scherm" class="new">2. Het scherm</h2>
+<figure><div class="ann" data-marks="ontvanger"><img src="../images/ontvanger.jpg" alt="Het hoofdscherm met nummers"></div></figure>
+<table class="nw"><thead><tr><th>Nr</th><th>Onderdeel</th><th>Wat je ermee doet</th></tr></thead>
+<tr><td><span class="n">1</span></td><td>Naam</td><td>SDR Advanced</td></tr>
+<tr><td><span class="n">2</span></td><td>Aan/uit</td><td>het geluid aan- of uitzetten; browsers staan geluid pas toe na een klik</td></tr>
+<tr><td><span class="n">3</span></td><td>Frequentie</td><td>afstemmen per cijfer, of een frequentie typen</td></tr>
+<tr><td><span class="n">4</span></td><td>S-meter</td><td>signaalsterkte; een aanwijzing, geen geijkte meting</td></tr>
+<tr><td><span class="n">5</span></td><td>Volume</td><td>volume en dempen</td></tr>
+<tr><td><span class="n">6</span></td><td>Bron</td><td>SIMULATIE of RTL-SDR met de naam van de tuner; klik voor het RTL-SDR-paneel</td></tr>
+<tr><td><span class="n">7</span></td><td>Verbind</td><td>de dongle verbinden</td></tr>
+<tr><td><span class="n">8</span></td><td>Banden</td><td>snel naar een band voor omroep, amateurs of diensten</td></tr>
+<tr><td><span class="n">9</span></td><td>Panelen</td><td>presets, geheugens, zenders, bandplan, scanner, beeld en meer</td></tr>
+<tr><td><span class="n">10</span></td><td>Spectrum</td><td>signalen als lijn; het gekleurde vlak is het filter</td></tr>
+<tr><td><span class="n">11</span></td><td>Waterval</td><td>dezelfde signalen in de tijd, met het nieuwste bovenaan</td></tr>
+<tr><td><span class="n">12</span></td><td>Bediening</td><td>afstemknop, modus, filter, geluid, versterking en storing</td></tr>
+<tr><td><span class="n">13</span></td><td>Terugkijken</td><td>tot 60 seconden terug in het beeld</td></tr>
+<tr><td><span class="n">14</span></td><td>Statusregel</td><td>geluidsbuffer, onderbrekingen en meldingen</td></tr></table>
+<p>Grijze knoppen met “Nog niet beschikbaar” horen bij functies die nog niet gebouwd zijn (hoofdstuk 11).</p>
+
+<h2 id="dongle" class="new">3. De dongle verbinden</h2>
+<ol><li>Steek de RTL-SDR met antenne in een USB-poort, liefst zonder hub.</li><li>Sluit andere SDR-programma's. Maar één programma tegelijk kan de dongle gebruiken.</li><li>Klik op <b>Verbind</b>, kies de dongle in het venster van de browser en bevestig.</li><li>Klik bijvoorbeeld op <b>FM-omroep</b> en stem af op een sterke zender.</li></ol>
+<p>Dit werkt in <b>Chrome</b> en <b>Edge</b> op Windows, macOS, Linux, ChromeOS en Android. In Firefox en Safari werkt alleen de simulatie. De volgende keer verbindt de app vanzelf.</p>
+<figure><img src="../images/dongle-ontvangst.jpg" alt="Ontvangst via de dongle"><figcaption>Verbonden met een dongle (hier nagebootst). Linksboven het RTL-SDR-paneel, rechtsboven de tuner.</figcaption></figure>
+<h3>Welke dongles werken</h3>
+<p>Dongles met een RTL2832U en een tuner R820T, R820T2 of R828D, zoals de RTL-SDR Blog V3 en V4. Dongles met een E4000, FC0012 of FC0013 werken niet.</p>
+<div class="side w"><div><h3>Instellingen in het RTL-SDR-paneel</h3>
+<p><b>Samplerate.</b> Hoe breed het stuk band is dat de dongle in één keer ontvangt. Standaard 2,048 MS/s. Boven 2,4 MS/s kan de dongle samples verliezen.</p>
+<p><b>Tunerversterking.</b> Automatisch, of zelf van 0 tot 49,6 dB. Staat er bij <i>Overstuurd</i> veel meer dan 0 %, zet de versterking dan lager.</p>
+<p><b>PPM-correctie.</b> Goedkope dongles wijken iets af. Stem af op een zender met een bekende frequentie en verschuif tot hij precies klopt.</p>
+<p><b>Direct sampling (Q).</b> Voor 0,5 tot 28,8 MHz met een dongle die dat kan, zoals de Blog V3. De Blog V4 ontvangt kortegolf zonder deze instelling.</p>
+<p><b>Naast de middenpiek afstemmen.</b> Houdt de piek in het midden van het USB-venster buiten je signaal. Laat dit aan.</p>
+<div class="warn"><b>Bias-tee</b> zet spanning op de antenne-ingang. Zet hem alleen aan voor een versterker of actieve antenne die dat nodig heeft. Een antenne die gelijkstroom kortsluit, kan de dongle beschadigen. Bij elke start staat hij weer uit.</div>
+</div><figure><div class="split" data-cut="0,0.525,1"><img src="../images/dongle.jpg" alt="Het RTL-SDR-paneel"></div></figure></div>
+<h3>Windows: eenmalig de WinUSB-driver</h3>
+<p>Windows geeft de dongle vaak een tv-driver, en dan kan de browser er niet bij. De installer helpt hierbij; met de hand gaat het zo:</p>
+<ol><li>Download Zadig van <code>zadig.akeo.ie</code> en start het.</li><li>Vink onder <b>Options</b> de regel <b>List All Devices</b> aan.</li><li>Kies <b>Bulk-In, Interface (Interface 0)</b>. Kies niet Interface 1, en ook niet je toetsenbord of muis.</li><li>Controleer dat het USB-ID <code>0BDA 2838</code> of <code>0BDA 2832</code> is, kies <b>WinUSB</b> en klik op <b>Replace Driver</b>.</li><li>Steek de dongle opnieuw in en laad de pagina opnieuw.</li></ol>
+<h3 style="break-before:page">Linux: tv-driver uit en toegang geven</h3>
+<p>De installer doet dit voor je. Met de hand:</p>
+<pre>sudo rmmod dvb_usb_rtl28xxu
+echo "blacklist dvb_usb_rtl28xxu" | sudo tee /etc/modprobe.d/blacklist-rtl.conf
+sudo tee /etc/udev/rules.d/20-rtlsdr.rules &lt;&lt;'EOF'
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="2838", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="2832", MODE="0666"
+EOF
+sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</pre>
+<p>Steek de dongle daarna opnieuw in.</p>
+<h3>Mac en Android</h3>
+<p>Op een Mac is geen driver nodig. Vraagt macOS of het accessoire verbinding mag maken, kies dan <b>Sta toe</b>. Op Android heb je een USB-OTG-adapter nodig; bevestig de vraag of Chrome het USB-apparaat mag gebruiken.</p>
+<h3>Als de dongle wegvalt</h3>
+<p>Trek je de dongle eruit, dan gaat de app verder met de simulatie en laat dat zien. Steek je hem terug, dan verbindt de app vanzelf opnieuw. Opent een ander tabblad de dongle, dan kies je met <b>Hier gebruiken</b> waar hij speelt.</p>
+
+<h2 id="afstemmen" class="new">4. Afstemmen</h2>
+<table class="nw"><thead><tr><th>Manier</th><th>Hoe</th></tr></thead>
+<tr><td>Cijfers</td><td>Scroll boven een cijfer van de frequentie, of klik: de bovenste helft gaat omhoog, de onderste omlaag.</td></tr>
+<tr><td>Typen</td><td>Druk op <kbd>F</kbd> of dubbelklik op de frequentie.</td></tr>
+<tr><td>Spectrum of waterval</td><td>Klik op een signaal. De app kiest de dichtstbijzijnde stap.</td></tr>
+<tr><td>Afstemknop</td><td>Sleep hem rond of scroll. Een hele draai is 60 stappen.</td></tr>
+<tr><td>Toetsen</td><td><kbd>←</kbd> <kbd>→</kbd> één stap, <kbd>↓</kbd> <kbd>↑</kbd> tien stappen.</td></tr>
+<tr><td>Bandknoppen</td><td>Boven in het scherm, of in het paneel Bandplan.</td></tr></table>
+<div class="two"><div><h3>Een frequentie typen</h3><p>Zonder eenheid is een getal tot 3000 in MHz en daarboven in kHz. Je mag er een modus achter zetten.</p>
+<table><tr><td><code>100,3</code></td><td>100,3 MHz</td></tr><tr><td><code>7135 lsb</code></td><td>7135 kHz in LSB</td></tr><tr><td><code>14074 usb</code></td><td>14.074 kHz in USB</td></tr></table></div>
+<figure><img src="../images/frequentie.jpg" alt="Venster Frequentie invoeren"></figure></div>
+<p><b>Stap.</b> Hoort bij de modus: 100 Hz voor LSB en USB, 10 Hz voor CW, 5 kHz voor AM, 12,5 kHz voor NFM en 100 kHz voor WFM. Je kunt hem zelf veranderen.</p>
+<p><b>VFO A en B.</b> Twee afstemmingen waar je met <kbd>V</kbd> tussen wisselt. <b>Vergrendel</b> (<kbd>L</kbd>) voorkomt dat je per ongeluk verstemt; presets en typen blijven werken.</p>
+<div class="note">Valt een frequentie buiten het bereik van de tuner, dan zegt de app dat en blijft de dongle waar hij was.</div>
+
+<h2 id="bediening" class="new">5. Modus, filter en geluid</h2>
+<h3>Welke modus?</h3>
+<table><thead><tr><th>Modus</th><th>Voor</th><th>Breed / normaal / smal</th></tr></thead>
+<tr><td>WFM</td><td>FM-omroep, 87,5–108 MHz</td><td>220 / 180 / 150 kHz</td></tr><tr><td>NFM</td><td>marifoon, portofoons, amateurs op 2 m en 70 cm</td><td>15 / 12 / 7 kHz</td></tr><tr><td>AM</td><td>luchtvaart 118–137 MHz, middengolf, kortegolf</td><td>9 / 6 / 3 kHz</td></tr><tr><td>USB</td><td>amateurs vanaf 10 MHz</td><td>3 / 2,4 / 1,8 kHz</td></tr><tr><td>LSB</td><td>amateurs onder 10 MHz</td><td>3 / 2,4 / 1,8 kHz</td></tr><tr><td>CW, CW-R</td><td>morse</td><td>1200 / 500 / 250 Hz</td></tr></table>
+<h3>Filter</h3>
+<p>Kies Breed, Normaal of Smal, verschuif de breedte, of sleep aan de rand van het filter in het spectrum. <b>Breedte automatisch</b> meet het signaal en past het filter aan.</p>
+<div class="side w"><div><h3>Beter verstaan</h3>
+<table><thead><tr><th>Je hoort</th><th>Probeer</th></tr></thead>
+<tr><td>ruis als niemand praat</td><td>Squelch, met de drempel net boven de ruis</td></tr><tr><td>ruis door de spraak</td><td>Ruisonderdrukking</td></tr><tr><td>getik of geknetter</td><td>Stoorpulsen (NB)</td></tr><tr><td>één vaste fluittoon</td><td>Notchfilter</td></tr><tr><td>wisselende fluittonen</td><td>Fluittonen automatisch weg</td></tr><tr><td>een zender vlak ernaast</td><td>een smaller filter</td></tr><tr><td>vervorming bij sterke zenders</td><td>minder tunerversterking</td></tr></table>
+<p>Snel, Normaal en Traag bepalen hoe vlug de automatische versterking reageert. <b>De-emphasis</b> hoort bij FM-omroep. Bij <b>Uitvoer</b> kies je de linker- of rechterluidspreker, of allebei; de ontvangst zelf is mono.</p>
+</div><figure><div class="split" data-cut="0,0.54,1"><img src="../images/bediening.jpg" alt="De bediening aan de rechterkant"></div></figure></div>
+
+<h2 id="beeld" class="new">6. Spectrum en waterval</h2>
+<table class="nw"><thead><tr><th>Handeling</th><th>Gevolg</th></tr></thead>
+<tr><td>Klikken</td><td>afstemmen op die plek</td></tr><tr><td>Scrollen</td><td>afstemmen in stappen</td></tr><tr><td><kbd>Ctrl</kbd> of <kbd>Shift</kbd> + scrollen, of twee vingers</td><td>in- en uitzoomen</td></tr><tr><td>Slepen aan de rand van het filter</td><td>het filter breder of smaller maken</td></tr><tr><td>Het filter slepen</td><td>afstemmen</td></tr><tr><td>Ernaast slepen</td><td>het beeld verschuiven</td></tr></table>
+<figure><img src="../images/terugkijken.jpg" alt="Terugkijken in de waterval"><figcaption>Terugkijken: het beeld staat 10 seconden terug. Het geluid blijft live. Klik op Live voor het beeld van nu.</figcaption></figure>
+<div class="side"><div><p>In het paneel <b>Beeld</b> stel je de breedte, het niveau, de middeling en de snelheid en kleuren van de waterval in. <b>Niveau automatisch</b> past het beeld aan de ruis aan. <b>Pieken vasthouden</b> laat de hoogste waarden staan, handig voor korte signalen.</p>
+<p>Met <kbd>D</kbd> of de knop <b>3D-spectrum</b> zie je de laatste seconden als landschap. Daarvoor is WebGL 2 nodig.</p>
+<figure><img src="../images/3d-spectrum.jpg" alt="Het 3D-spectrum"><figcaption>Het 3D-spectrum.</figcaption></figure></div>
+<figure><img src="../images/beeld.jpg" alt="Het paneel Beeld"></figure></div>
+
+<h2 id="zenders" class="new">7. Presets, geheugens en zenders</h2>
+<div class="three crop"><figure><img src="../images/presets.jpg" alt="Voorinstellingen"><figcaption><b>Presets:</b> 208 bekende frequenties in 10 groepen.</figcaption></figure><figure><img src="../images/geheugens.jpg" alt="Geheugens"><figcaption><b>Geheugen:</b> stem af en kies Bewaar. Modus en filter gaan mee.</figcaption></figure><figure><img src="../images/bandplan.jpg" alt="Bandplan"><figcaption><b>Bandplan</b> voor Nederland en Europa. Klik om af te stemmen.</figcaption></figure></div>
+<h3>Zenderbibliotheek</h3>
+<p>Het paneel <b>Zenders</b> doorzoekt 15.191 zenders op naam, land of frequentie. Je kunt filteren op lijst, band, taal en land. <b>Nu in de lucht</b> toont wat er volgens het schema nu uitzendt; dat is geen meting.</p>
+<figure class="crop" style="--h:84mm"><img src="../images/zenders.jpg" alt="De zenderbibliotheek"><figcaption>De bibliotheek naast het spectrum, afgestemd op 7,29 MHz.</figcaption></figure>
+<p>Met <b>Lijst inlezen</b> voeg je een eigen lijst toe als CSV, ZIP, DBF of XLSX. Er moeten kolommen met een frequentie en een zendernaam in staan. De lijst blijft op je computer. De kortegolfgegevens komen van EiBi, de vliegvelden van OurAirports.</p>
+<div class="note">Alles wat je bewaart staat alleen in deze browser. Wis je de websitegegevens, dan is het weg. Luisteren mag niet overal voor elke dienst: kijk wat in jouw land geldt.</div>
+
+<h2 id="scanner" class="new">8. Scanner en autoscan</h2>
+<div class="side"><div>
+<p><b>Band scannen</b> zoekt door de band waarop je bent afgestemd, <b>Geheugens scannen</b> door je geheugens (minstens twee). De scanner stopt op een signaal dat 9 dB boven de ruis uitkomt en gaat verder als het 3,5 seconden stil is. Met <b>Verder zoeken</b> of <kbd>C</kbd> sla je een signaal over, met <kbd>Esc</kbd> stop je.</p>
+<p><b>Modus kiezen die bij de band hoort</b> zet bijvoorbeeld de luchtvaartband vanzelf op AM.</p>
+<p><b>Prioriteit</b> luistert elke vijf seconden even op één frequentie, ook terwijl je op een andere zit.</p>
+<p><b>Autoscan</b> zoekt zolang je wilt en bewaart elke gevonden zender, tot 3000. Je vindt ze terug in de zenderbibliotheek onder <i>Gevonden met autoscan</i>. Autoscan werkt alleen met een RTL-SDR, want de zenders in de simulatie bestaan niet.</p>
+</div><figure><img src="../images/scanner.jpg" alt="De scanner"></figure></div>
+
+<h2 id="toetsen">9. Sneltoetsen</h2>
+<div class="two"><table class="nw"><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>één stap omlaag of omhoog</td></tr><tr><td><kbd>↓</kbd> <kbd>↑</kbd></td><td>tien stappen</td></tr><tr><td><kbd>F</kbd></td><td>frequentie invoeren</td></tr><tr><td><kbd>1</kbd> … <kbd>7</kbd></td><td>LSB, USB, CW, CW-R, AM, NFM, WFM</td></tr><tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>filter smaller of breder</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>in- of uitzoomen</td></tr><tr><td><kbd>O</kbd></td><td>geluid aan of uit</td></tr><tr><td><kbd>M</kbd></td><td>dempen</td></tr><tr><td><kbd>S</kbd></td><td>squelch</td></tr></table>
+<table class="nw"><tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>volume</td></tr><tr><td><kbd>V</kbd></td><td>VFO A of B</td></tr><tr><td><kbd>L</kbd></td><td>vergrendelen</td></tr><tr><td><kbd>C</kbd></td><td>scannen, of verder zoeken</td></tr><tr><td><kbd>D</kbd></td><td>3D-spectrum</td></tr><tr><td><kbd>R</kbd></td><td>beeld 3 seconden terug, of live</td></tr><tr><td><kbd>Esc</kbd></td><td>scan stoppen, live, paneel sluiten</td></tr><tr><td><kbd>?</kbd></td><td>dit overzicht in de app</td></tr></table></div>
+
+<h2 id="mobiel" class="new">10. Telefoon en tablet</h2>
+<p>Op een klein scherm staan de knoppen onderaan. <b>Bediening</b> opent afstemknop, modus en filter; <b>Meer</b> toont de overige panelen. Zoom met twee vingers en tik om af te stemmen.</p>
+<div class="three"><figure><img src="../images/telefoon.jpg" alt="Telefoon: ontvanger"><figcaption>Ontvanger</figcaption></figure><figure><img src="../images/telefoon-bediening.jpg" alt="Telefoon: bediening"><figcaption>Bediening</figcaption></figure><figure><img src="../images/telefoon-meer.jpg" alt="Telefoon: meer"><figcaption>Meer</figcaption></figure></div>
+<p>De installers zijn voor Windows, Mac en Linux, en de app is daar alleen op de computer zelf te openen. Voor een telefoon moet de map <code>app/</code> op een webserver met <code>https://</code> staan. Een RTL-SDR werkt dan op Android met Chrome en een USB-OTG-adapter. Op een iPhone of iPad werkt alleen de simulatie.</p>
+
+<h2 id="nietaf" class="new">11. Wat nog niet werkt</h2>
+<p>Deze schermen en knoppen staan er al, maar zeggen “Nog niet beschikbaar” of laten geen gegevens zien:</p>
+<ul><li>audio en IQ opnemen, stereo en RDS;</li><li>tekstdecoders zoals APRS, RTTY, NAVTEX, AIS en ADS-B;</li><li>zwakke signalen zoals FT8, FT4 en WSPR;</li><li>overkomsten van satellieten, dopplercorrectie en gegevens over ruimteweer;</li><li>digitale spraak en radio: DMR, DAB+ en DRM;</li><li>andere ontvangers dan de RTL-SDR.</li></ul>
+<p>In de panelen voor tekst, zwakke signalen en satellieten werken de afstemknoppen wel: je ziet en hoort het signaal, maar de inhoud wordt niet gelezen.</p>
+<div class="two"><figure><img src="../images/tekstdecoders.jpg" alt="Tekstdecoders"><figcaption>Tekstdecoders</figcaption></figure><figure><img src="../images/zwakke-signalen.jpg" alt="Zwakke signalen"><figcaption>Zwakke signalen</figcaption></figure></div>
+<div class="two"><figure><img src="../images/satellieten.jpg" alt="Satellieten"><figcaption>Satellieten</figcaption></figure><figure><img src="../images/ruimteweer.jpg" alt="Ruimteweer"><figcaption>Ruimteweer</figcaption></figure></div>
+<p>SSB en CW kunnen er rond 125 MHz tot 27,5 Hz naast zitten, en op hogere frequenties meer, omdat de tuner in stappen werkt.</p>
+
+<h2 id="problemen" class="new">12. Problemen oplossen</h2>
+<table><thead><tr><th style="width:36%">Melding of probleem</th><th>Oplossing</th></tr></thead>
+<tr><td>Geen geluid</td><td>Open <b>Diagnose</b>. De geluidscontrole noemt de oorzaak en heeft een knop om die op te lossen. Speel de <b>testtoon</b>: hoor je die ook niet, kijk dan naar het volume en het uitvoerapparaat van je computer.</td></tr>
+<tr><td>Geen toegang tot de RTL-SDR</td><td>Windows: WinUSB-driver installeren met Zadig. Linux: tv-driver uit en toegang geven. Zie hoofdstuk 3.</td></tr>
+<tr><td>De RTL-SDR is bezet</td><td>Sluit andere tabbladen met een ontvanger en andere SDR-programma's. Helpt dat niet, sluit de browser helemaal af en steek de dongle opnieuw in.</td></tr>
+<tr><td>De RTL-SDR reageert niet</td><td>Haal hem eruit, wacht drie tellen en gebruik een andere poort zonder hub.</td></tr>
+<tr><td>Geen WebUSB in deze browser</td><td>Gebruik Chrome of Edge.</td></tr>
+<tr><td>Geopend als bestand, of geen beveiligde verbinding</td><td>Start de app met <code>sdr-advanced</code> en gebruik het adres met <code>localhost</code>.</td></tr>
+<tr><td>Het keuzevenster is leeg</td><td>Probeer een andere USB-poort. Op Windows: Zadig. Op Linux moet <code>lsusb</code> het ID <code>0bda:2838</code> of <code>0bda:2832</code> tonen.</td></tr>
+<tr><td>Deze tuner wordt niet ondersteund</td><td>Gebruik een dongle met R820T, R820T2 of R828D.</td></tr>
+<tr><td>Haperend geluid, of “computer loopt achter”</td><td>Kies een lagere samplerate, bijvoorbeeld 1,024 MS/s, en sluit zware programma's.</td></tr>
+<tr><td>Alles staat iets naast de frequentie</td><td>Stel de PPM-correctie in.</td></tr>
+<tr><td><code>sdr-advanced</code> wordt niet gevonden</td><td>Open een nieuw venster, of plak de installatieregel opnieuw.</td></tr></table>
+<div class="two crop" style="--h:86mm"><figure><img src="../images/dongle-geen-toegang.jpg" alt="Uitleg bij geen toegang"><figcaption>Lukt verbinden niet, dan toont de app de stappen voor jouw systeem.</figcaption></figure><figure><img src="../images/diagnose.jpg" alt="Het paneel Geluid en diagnose"><figcaption>Geluid en diagnose.</figcaption></figure></div>
+<p><b>Diagnose kopiëren</b> zet browser, tuner, instellingen en recente fouten op het klembord. Er wordt niets verstuurd. Het serienummer van de dongle en je geheugens staan er niet in.</p>
+</body></html>
