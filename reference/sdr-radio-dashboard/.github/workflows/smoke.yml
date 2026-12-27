@@ -1,0 +1,67 @@
+# Runs the console in Chrome with a simulated dongle on every supported system.
+name: smoke
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest, start: 'sh v3/start-linux.sh log --no-open' }
+          - { name: Windows, os: windows-latest, start: 'cd v3 && cmd //c start-windows.bat log --no-open' }
+          - { name: macOS (Perl server), os: macos-latest, start: 'bash v3/start-mac.command log --no-browser' }
+          - { name: macOS (Python server), os: macos-latest, start: 'SDR_SERVER=python bash v3/start-mac.command log --no-browser' }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install --no-save playwright-core@1
+      - name: Start the server with the launcher, then test
+        run: |
+          (eval "${{ matrix.start }}" </dev/null >server.log 2>&1 &)
+          for i in $(seq 40); do curl -sf -o /dev/null http://localhost:8765/index.html && break; sleep 0.5; done
+          cat server.log
+          node v3/test/smoke.mjs http://localhost:8765/index.html
+  autostart:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]      # the Mac version is in the installer job
+    name: Start at login (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq desktop-file-utils libglib2.0-bin
+      - shell: bash
+        run: bash v3/test/autostart.test.sh
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [sudo, '']      # with and without sudo in front of the command
+    name: macOS installer (${{ matrix.start || 'no sudo' }})
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install, use the menu, update, uninstall
+        run: /bin/bash v3/test/get-mac.test.sh ${{ matrix.start }}
+  windows-command:
+    name: Windows command sdr-console
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install pywinpty==2.0.15
+      - run: python v3/test/windows-command.test.py

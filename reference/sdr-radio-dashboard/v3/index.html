@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c12">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<title>IC-R8600 SDR-console · RTL-SDR + simulatie</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/ic.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="dot" id="brandDot"></span>
+    <div><h1>IC-R8600 SDR-console <em>· v3</em></h1><p>RTL-SDR via WebUSB of simulatie &middot; alles draait in je browser, er verlaat geen data je computer</p></div>
+  </div>
+  <nav>
+    <button class="pill sim" id="srcPill" type="button" title="Signaalbron (klik om te wisselen)">SIM</button>
+    <button class="pill" id="audioPill" type="button" title="Geluid aanzetten of controleren">geluid uit</button>
+    <button class="btn" id="srcBtn" type="button" title="RTL-SDR verbinden of simulatie kiezen"><span class="lg">Signaalbron</span><span class="sh">Bron</span></button>
+    <a class="btn" href="handleiding.html" title="Nederlandse handleiding"><span class="lg">Handleiding</span><span class="sh">Hulp</span></a>
+    <button class="btn" id="autoBtn" type="button" aria-pressed="false" title="Zoekt zo lang je wilt door en bewaart elke gevonden zender automatisch in de groep scanned signals (sneltoets A)">Autoscan</button>
+    <button class="btn" id="uiBtn" type="button" title="Wissel tussen de compacte aanraak-indeling en het volledige paneel">Compact</button>
+    <button class="btn" id="sndBtn" type="button" title="Geen geluid? Zoek uit waar het stopt"><span class="lg">Geluidscontrole</span><span class="sh">Geluid</span></button>
+    <button class="btn" id="helpBtn" type="button" title="Sneltoetsen"><span class="lg">Sneltoetsen</span><span class="sh">Toetsen</span></button>
+  </nav>
+</header>
+
+<!-- over the page, not in it: a bar that appears must not move the screen under the mouse -->
+<div id="bars">
+<div id="autoBar" hidden><span id="autoMsg"></span>
+  <button class="btn sm primary" id="autoStop" type="button">Stoppen</button><button class="btn sm" id="autoAll" type="button">Alle banden</button><button class="btn sm primary" id="autoShow" type="button" hidden>Bekijk scanned signals</button><button class="btn sm" id="autoX" type="button" hidden>Sluiten</button></div>
+
+<div id="lostBar" hidden role="alert"><span id="lostMsg">RTL-SDR losgekoppeld — simulatie actief</span>
+  <button class="btn sm primary" id="lostRe" type="button">Opnieuw verbinden</button><button class="btn sm" id="lostX" type="button">Sluiten</button></div>
+
+<div id="sndBar" hidden role="alert"><span id="sndMsg"></span>
+  <button class="btn sm primary" id="sndBarFix" type="button">Geluid aanzetten</button><button class="btn sm" id="sndBarMore" type="button">Geluidscontrole</button></div>
+</div>
+
+<!-- compact touch bar (< 900 px) -->
+<section id="mbar" aria-label="Snel afstemmen">
+  <div class="mb1">
+    <button class="mb pwr" id="mPwr" type="button" title="POWER: geluid aan / uit">&#9211;</button>
+    <button class="mb freq" id="mFreq" type="button" title="Tik om een frequentie in te voeren"><span id="mFreqV">100.000.000</span><small>MHz</small></button>
+    <button class="mb" id="mMode" type="button" title="Volgende modus">WFM</button>
+    <button class="mb src sim" id="mSrc" type="button" title="Signaalbron">SIM</button>
+  </div>
+  <div class="mb2" id="mSteps">
+    <button class="mb" type="button" data-step="-3">&minus;&minus;&minus;</button><button class="mb" type="button" data-step="-2">&minus;&minus;</button><button class="mb" type="button" data-step="-1">&minus;</button>
+    <button class="mb" type="button" data-step="1">+</button><button class="mb" type="button" data-step="2">++</button><button class="mb" type="button" data-step="3">+++</button>
+  </div>
+  <div class="mb3">
+    <div class="mmeter"><div class="smbar"><i id="mSmPeak"></i><i id="mSmBar"></i></div><span class="mono" id="mSm">0.0 dBµ</span></div>
+    <button class="mb sm" id="mMute" type="button" title="Dempen">&#128266;</button>
+    <input id="mVol" type="range" min="-40" max="6" step="1" value="-6" aria-label="Volume">
+  </div>
+</section>
+
+<main class="layout">
+  <div id="rigTabs" role="tablist" aria-label="Paneelsectie">
+    <button type="button" role="tab" data-region="scherm" class="on">Scherm</button>
+    <button type="button" role="tab" data-region="links">Links</button>
+    <button type="button" role="tab" data-region="rechts">Rechts</button>
+    <button type="button" role="tab" data-region="all">Alles</button>
+  </div>
+  <div id="rigFit"><div id="rig"></div></div>
+  <div id="mkeys" aria-label="Toetsen onder het scherm">
+    <button class="mb" type="button" data-key="menu">MENU</button><button class="mb" type="button" data-key="quick">QUICK</button>
+    <button class="mb" type="button" data-key="func">FUNCTION</button><button class="mb" type="button" data-key="mscope">M.SCOPE</button>
+    <button class="mb" type="button" data-key="scan">SCAN</button><button class="mb" type="button" data-key="exit">EXIT</button>
+    <button class="mb" id="mAuto" type="button" aria-pressed="false">AUTOSCAN</button>
+  </div>
+
+  <section class="card" id="widePanel">
+    <div class="cardhead">
+      <h2>IQ-venster <small id="wideInfo">Simulatie</small></h2>
+      <div class="row"><span class="hint">het volledige bereik dat de bron levert &middot; geel = TFT-scope &middot; rood = afgestemd &middot; gekleurde balk = band &middot; klik = afstemmen, wiel = stap</span>
+        <button class="btn sm" id="wideToggle" type="button">tonen / verbergen</button></div>
+    </div>
+    <div id="wideMount"></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><h2>Banden <small>klik om te springen &middot; vaag = buiten bereik van de huidige bron</small></h2></div>
+    <div class="chips" id="bandChips"></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><h2>Voorinstellingen <small>kies een groep, daarna een frequentie &middot; vaag = buiten bereik van de huidige bron</small></h2></div>
+    <div class="chips" id="presetGroups"></div>
+    <div class="chips" id="presetList" hidden></div>
+  </section>
+
+  <section class="card" id="browser">
+    <div class="cardhead">
+      <h2>Presetbrowser <small id="pbCount" aria-live="polite"></small></h2>
+      <div class="row">
+        <button class="btn sm" id="pbPrev" type="button" title="Vorige preset in de lijst">&#9664; Vorige</button><button class="btn sm" id="pbNext" type="button" title="Volgende preset in de lijst">Volgende &#9654;</button>
+        <button class="btn sm" id="pbHere" type="button" title="Ga in de lijst naar de frequentie waarop je nu luistert">Naar huidige frequentie</button>
+      </div>
+    </div>
+    <div class="row" id="pbBar">
+      <input id="pbQ" type="text" placeholder="Zoek op naam, frequentie, land, taal …" aria-label="Zoeken in de presets" autocomplete="off" spellcheck="false">
+      <select id="pbSrc" aria-label="Herkomst"><option value="">alle presets</option></select>
+      <select id="pbBand" aria-label="Band"></select>
+      <select id="pbLang" aria-label="Taal" hidden></select>
+      <select id="pbCty" aria-label="Land" hidden></select>
+      <label id="pbNowL" hidden><input id="pbNow" type="checkbox"> nu in de lucht</label>
+      <button class="btn sm" id="pbClear" type="button">Filters wissen</button>
+    </div>
+    <div id="pbHead" class="pbcols">
+      <button type="button" data-sort="f" aria-sort="ascending">Frequentie</button><button type="button" data-sort="n">Zender</button><button type="button" data-sort="t">Tijd (UTC)</button><button type="button" data-sort="lang">Taal</button><button type="button" data-sort="tgt">Doel</button><button type="button" data-sort="loc">Zendplaats</button><button type="button" data-sort="mod">Modus</button>
+    </div>
+    <div id="pbList" tabindex="0" role="listbox" aria-label="Presets"><div id="pbRows" role="presentation"></div><p id="pbEmpty" hidden>Geen presets gevonden. Wis de filters of zoek op iets anders.</p></div>
+    <div class="row" id="pbFoot">
+      <button class="btn sm" id="pbLoad" type="button">ILGRadio-lijst inlezen</button><button class="btn sm" id="pbDel" type="button" hidden>Lijst wissen</button>
+      <input id="pbFile" type="file" accept=".csv,.dbf,.xlsx,.zip" hidden aria-label="Bestand met zenders">
+      <span class="hint" id="pbHelp">Meer zenders: download de lijst met je eigen wachtwoord bij <a href="https://www.ilgradio.com/Download/databases/" target="_blank" rel="noopener">ILGRadio</a> en kies hier het bestand (CSV, dBASE, Excel of zip), of sleep het hierheen.</span>
+      <span class="hint" id="pbNote" role="status"></span>
+    </div>
+  </section>
+
+  <footer>
+    <p>Bedieningspaneel en scherm zijn geïnspireerd op de Icom IC-R8600 (productfoto als achtergrond); dit is geen product van Icom. Met een RTL-SDR-dongle ontvang je echte signalen (24 – 1766 MHz, HF via direct sampling of de RTL-SDR Blog V4); zonder dongle zijn alle signalen synthetisch en in je browser gegenereerd. USB-driver: <a href="https://github.com/jtarrio/webrtlsdr">webrtlsdr</a> 3.0.7 (Apache-2.0), meegeleverd in <code>js/vendor/</code>. Zenderbibliotheek: <a href="http://www.eibispace.de/">EiBi</a> (Eike Bierwirth) en <a href="https://ourairports.com/data/">OurAirports</a>.</p>
+  </footer>
+</main>
+
+<dialog id="srcDlg" aria-labelledby="srcDlgT">
+  <h2 id="srcDlgT">Signaalbron kiezen</h2>
+  <p class="lead">Sluit een RTL-SDR-dongle (RTL2832U met R820T/R820T2/R828D, bijv. RTL-SDR Blog V3/V4) aan en verbind hem via WebUSB, of gebruik de ingebouwde simulatie met synthetische zenders van 10 kHz tot 3 GHz. Je kunt later altijd wisselen.</p>
+  <div class="choices">
+    <div><button class="btn primary big" id="ccRtl" type="button">Verbind RTL-SDR</button><small>Chrome of Edge; de browser vraagt welk apparaat.</small></div>
+    <div><button class="btn big" id="ccSim" type="button">Simulatie gebruiken</button><small>Direct geluid, geen hardware nodig.</small></div>
+  </div>
+  <div id="ccNow">Nu actief: simulatie</div>
+  <div id="ccStatus" aria-live="polite"></div>
+  <div class="err" id="ccErr" hidden><h3 id="ccErrT"></h3><p id="ccErrP"></p><ol id="ccErrSteps"></ol><pre id="ccErrCmd" hidden></pre></div>
+  <p class="hint">Er verlaat geen data je computer. Bron, gain, PPM, samplerate, laatste frequentie en opgeslagen zenders worden lokaal bewaard, op deze computer.</p>
+  <div class="dlgrow"><button class="btn" id="ccClose" type="button">Sluiten</button></div>
+</dialog>
+
+<dialog id="sndDlg" aria-labelledby="sndDlgT">
+  <h2 id="sndDlgT">Geluidscontrole</h2>
+  <p id="sndNow" aria-live="polite"></p>
+  <div class="dlgrow"><button class="btn primary" id="sndFix" type="button" hidden></button><button class="btn" id="sndTest" type="button">Speel testtoon</button><button class="btn" id="sndCopy" type="button">Kopieer diagnose</button></div>
+  <p class="hint" id="sndTestMsg" aria-live="polite"></p>
+  <pre id="sndRep"></pre>
+  <form method="dialog" class="dlgrow"><button class="btn">Sluiten</button></form>
+</dialog>
+
+<dialog id="freqDlg"><form method="dialog" id="freqForm"><h3>Frequentie invoeren</h3>
+  <p class="hint">Getal tot 3000 = MHz, daarboven kHz. Eenheden <code>hz</code> <code>khz</code> <code>mhz</code> <code>ghz</code> en een modus mogen erachter: <code>7,055</code> &middot; <code>7055</code> &middot; <code>14074 usb</code> &middot; <code>145.5m fm</code> &middot; <code>1.09ghz</code></p>
+  <input id="freqIn" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Frequentie">
+  <div class="dlgrow"><button class="btn" value="cancel" formnovalidate>Annuleren</button><button class="btn primary" value="ok">Afstemmen</button></div></form></dialog>
+
+<dialog id="helpDlg"><h3>Sneltoetsen</h3>
+  <table class="keys">
+    <tr><td><kbd>j</kbd> <kbd>k</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>afstemmen met de TS-stap (shift &times;10, ctrl &times;100, alt &times;1000); <kbd>J</kbd> <kbd>K</kbd> = 10 stappen</td></tr>
+    <tr><td><kbd>u</kbd> <kbd>l</kbd> <kbd>c</kbd> <kbd>r</kbd> <kbd>a</kbd> <kbd>f</kbd> <kbd>w</kbd> <kbd>d</kbd></td><td>USB, LSB, CW, CW-R, AM, FM, WFM, DV</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> &middot; <kbd>[</kbd> <kbd>]</kbd></td><td>FIL1/2/3 &middot; filter smaller / breder</td></tr>
+    <tr><td><kbd>g</kbd> of <kbd>Enter</kbd></td><td>frequentie invoeren</td></tr>
+    <tr><td><kbd>z</kbd> <kbd>Z</kbd> &middot; <kbd>h</kbd> &middot; <kbd>x</kbd></td><td>scope-span kleiner / groter &middot; HOLD &middot; M.SCOPE</td></tr>
+    <tr><td><kbd>b</kbd> <kbd>B</kbd></td><td>volgende / vorige band</td></tr>
+    <tr><td><kbd>v</kbd> <kbd>V</kbd> &middot; <kbd>m</kbd></td><td>volume (DIAL A) &middot; dempen</td></tr>
+    <tr><td><kbd>q</kbd> <kbd>Q</kbd></td><td>DIAL B (squelch of RF-gain)</td></tr>
+    <tr><td><kbd>n</kbd> &middot; <kbd>o</kbd></td><td>NR aan/uit &middot; notch aan/uit</td></tr>
+    <tr><td><kbd>p</kbd> &middot; <kbd>s</kbd> &middot; <kbd>t</kbd></td><td>POWER &middot; SCAN &middot; VFO A/B</td></tr>
+    <tr><td><kbd>M</kbd> &middot; <kbd>F</kbd> &middot; <kbd>Esc</kbd> / <kbd>Backspace</kbd></td><td>MENU &middot; FUNCTION &middot; sluiten (EXIT)</td></tr>
+    <tr><td><kbd>W</kbd> &middot; <kbd>R</kbd> &middot; <kbd>L</kbd> &middot; <kbd>e</kbd></td><td>SAVE (opslaan) &middot; RECALL (oproepen) &middot; LOCK &middot; SPEECH</td></tr>
+    <tr><td><kbd>A</kbd></td><td>autoscan: zoekt door en bewaart gevonden zenders in scanned signals; nogmaals = stoppen</td></tr>
+    <tr><td>in MENU</td><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> kiezen, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> waarde (of de hoofdknop)</td></tr>
+  </table>
+  <p class="hint">Sneltoetsen uitzetten: MENU &rsaquo; OVERIG &rsaquo; Sneltoetsen. Volledige uitleg in de <a href="handleiding.html">handleiding</a>.</p>
+  <form method="dialog" class="dlgrow"><button class="btn">Sluiten</button></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/* test only: ?mock=... loads a fake RTL-SDR (test/mock-usb.js) */ if (/[?&]mock=/.test(location.search)) document.write('<script src="test/mock-usb.js"><\/script>');</script>
+<script src="js/log.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/scope.js"></script>
+<script src="js/source-sim.js"></script>
+<script src="js/source-rtl.js"></script>
+<script src="js/tft.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/mobile.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/bandplan.js"></script>
+<script src="js/stations.js"></script>
+<script src="js/autoscan.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

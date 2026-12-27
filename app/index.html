@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d131c">
+<meta name="color-scheme" content="dark">
+<title>SDR Advanced – RTL-SDR in de browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d131c'/%3E%3Cpath d='M4 22h4l3-10 4 15 4-21 4 16h5' fill='none' stroke='%23ffb84d' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-panel="receiver">
+<noscript><p style="padding:2rem">Zet JavaScript aan om deze ontvanger te gebruiken.</p></noscript>
+<div id="app">
+  <header id="top"></header>
+  <nav id="bands"></nav>
+  <div id="main">
+    <nav id="rail"></nav>
+    <aside id="left" hidden></aside>
+    <main id="center">
+      <div id="bars"></div>
+      <div id="scope"><canvas hidden></canvas><canvas></canvas><canvas></canvas></div>
+      <div id="replay"></div>
+      <footer id="status"></footer>
+    </main>
+    <aside id="right"></aside>
+  </div>
+  <nav id="tabs"></nav>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="boot" hidden></div>
+<script src="text/nl.js"></script>
+<script src="ui/boot.js"></script>
+<script defer src="js/scene.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/source-sim.js"></script>
+<script defer src="js/source-rtl.js"></script>
+<script type="module" src="ui/main.js"></script>
+</body>
+</html>

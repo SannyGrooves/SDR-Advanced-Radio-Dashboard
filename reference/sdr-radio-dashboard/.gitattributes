@@ -1,0 +1,10 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+*.webp binary
+*.png binary
+*.zip binary
+*.pl text eol=lf
+*.bat text eol=crlf
+*.py text eol=lf
+*.ps1 text eol=crlf

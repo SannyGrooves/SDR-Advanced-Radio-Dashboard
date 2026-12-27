@@ -1,0 +1,4 @@
+node_modules/
+app/.run/
+app/test/out/
+__pycache__/
