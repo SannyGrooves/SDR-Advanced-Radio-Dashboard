@@ -1,4 +1,5 @@
 /* main.js - starts everything: the shell (top bar, bands, side panels, status), the keyboard and the drawing loop. */
+/* global PI */
 import { S, DEF, loadState, saveNow } from './state.js';
 import { CAN } from './capabilities.js';
 import { LOG } from './log.js';
@@ -10,7 +11,7 @@ import { $, h, svg, bind, refresh, button, choice, slider, setText, toast } from
 import { freqDisplay, freqDialog, sMeter } from './dial.js';
 import { SC, scopeInit, scopeDraw, view3d, replayAt, replayAgo, replayRange } from './scope.js';
 import { deck, PANELS, rangeText, errorBox } from './panels.js';
-import { SCN, AS, scanTick, scanKey, scanStop } from './scanner.js';
+import { SCN, AS, scanTick, scanKey, scanStop, scanBand, scanNext } from './scanner.js';
 import { BANDS } from './bands.js';
 import { bwHz } from './state.js';
 import { report } from './diagnose.js';
@@ -21,7 +22,7 @@ const ICON = {
   receiver: 'M3 17h18M5 17V9M9 17V5M13 17v-6M17 17V8', usb: 'M12 3v14M12 17l-5-4V9M12 14l5-3V8M10 5l2-2 2 2M12 21a2 2 0 100-4 2 2 0 000 4', star: 'M12 4l2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z',
   save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', bands: 'M4 5h16M4 5v4M9 5v4M14 5v4M20 5v4M4 14h6v5H4zM12 14h8v5h-8z', scan: 'M11 18a7 7 0 100-14 7 7 0 000 14M16 16l5 5M8 11h6',
   eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6', rds: 'M4 5h16v14H4zM7 9h10M7 13h6M7 16h8', text: 'M4 6h16M4 10h10M4 14h16M4 18h8', wave: 'M2 12h3l2-6 3 12 3-9 2 5 2-2h5',
-  sat: 'M9 9l6 6M7 11l-4-4 3-3 4 4zM17 21l-4-4 4-4 4 4zM4 15a6 6 0 005 5', sun: 'M12 16a4 4 0 100-8 4 4 0 000 8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', info: 'M12 21a9 9 0 100-18 9 9 0 000 18M12 11v5M12 8h.01', deck: 'M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 7h4', more: 'M5 12h.01M12 12h.01M19 12h.01', power: 'M12 3v8M7 6a8 8 0 1010 0'
+  sat: 'M9 9l6 6M7 11l-4-4 3-3 4 4zM17 21l-4-4 4-4 4 4zM4 15a6 6 0 005 5', sun: 'M12 16a4 4 0 100-8 4 4 0 000 8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', info: 'M12 21a9 9 0 100-18 9 9 0 000 18M12 11v5M12 8h.01', cli: 'M3 5h18v14H3zM6 9l3 3-3 3M11 15h5', deck: 'M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 7h4', more: 'M5 12h.01M12 12h.01M19 12h.01', power: 'M12 3v8M7 6a8 8 0 1010 0'
 };
 const icon = n => svg('svg', { viewBox: '0 0 24 24', class: 'ico', 'aria-hidden': 'true' }, svg('path', { d: ICON[n], fill: 'none', stroke: 'currentColor', 'stroke-width': n === 'more' ? 3 : 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 
@@ -133,7 +134,8 @@ function start() {
   on('usb-error', i => { if (S.panel === 'rtl') return; const box = errorBox(i); box.at(-1).addEventListener('click', () => usbDlg.close()); usbDlg.replaceChildren(...box); if (!usbDlg.open) usbDlg.showModal(); });
   on('dsp-dead', () => toast(t('snd_dsp'), 10000)); on('dsp-error', m => toast(t('toast_dspError', { msg: m })));
   window.addEventListener('keydown', onKey); window.addEventListener('pagehide', saveNow);
-  if (S.srcPref !== 'rtl') toast(CAN.webusb ? t('welcome') : t('welcomeNoUsb'), 7000);
+  if (PI) RTL.on('act', a => { if (a === 'scan') scanBand(); else if (a === 'next') scanNext(); else if (a === 'stop' && S.scan) scanStop(); });
+  else if (S.srcPref !== 'rtl') toast(CAN.webusb ? t('welcome') : t('welcomeNoUsb'), 7000);
   startSim(); initUsb(); requestAnimationFrame(frame); $('#boot').hidden = true;
   /* for the checks and for finding problems in the console of the browser */
   window.sdr = { S, DEF, M, V, DSP, A, SC, USB, SCN, AS, FPS, CAN, LOG, R, get SRC() { return SRC; }, SIM, RTL, show, report, emit, setFreq };

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SDR Advanced – inloggen</title>
+<link rel="icon" href="data:,">
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d131c; color: #dfe7f1; font: 16px/1.5 system-ui, sans-serif; }
+form { width: min(320px, 88vw); display: grid; gap: 12px; }
+h1 { font-size: 22px; margin: 0; } h1 b { color: #ffb84d; }
+input, button { font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid #2b3a4e; }
+input { background: #060a10; color: inherit; } button { background: #ffb84d; border-color: #ffb84d; color: #1a1206; font-weight: 600; cursor: pointer; }
+p { margin: 0; } .msg { color: #ff9c8a; } .msg:empty { display: none; } .hint { color: #8fa0b5; font-size: 14px; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+<h1><b>SDR</b> Advanced</h1>
+<p class="msg" role="alert"><!--message--></p>
+<label for="p">Wachtwoord</label>
+<input id="p" name="password" type="password" autocomplete="current-password" autocapitalize="none" autofocus required>
+<button>Inloggen</button>
+<p class="hint">Wachtwoord kwijt? Typ over SSH: server-cli.sh password</p>
+</form>
+</body>
+</html>

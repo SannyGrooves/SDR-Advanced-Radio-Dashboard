@@ -1,6 +1,6 @@
 /* usb.js - connecting to the RTL-SDR: permission, one tab at a time, reconnecting after a hiccup, and what to do when it
  * fails. From SOURCE (v3/js/app.js "connect flow" and the end of v3/js/source-rtl.js); the texts are in text/<lang>.js. */
-/* global RtlSource, RTL_FILTERS, RTL_RATE_SAFE, withTimeout */
+/* global RtlSource, RTL_FILTERS, RTL_RATE_SAFE, withTimeout, PI, PI_DEV */
 import { S, saveState } from './state.js';
 import { M, DSP, SIM, RTL, SRC, switchSource, windowFor, rtlSetRate, dirty, emit } from './receiver.js';
 import { audioStart } from './audio.js';
@@ -12,7 +12,9 @@ export const USB = { busy: false, status: '', error: null, lost: null, last: '' 
 const show = () => { dirty.ui = true; emit('usb'); };
 const status = s => { USB.status = s || ''; show(); };
 export const isRtl = d => !!d && RTL_FILTERS.some(f => f.vendorId === d.vendorId && f.productId === d.productId);
-export const unsupported = () => RtlSource.unsupportedReason();
+export const unsupported = () => PI ? '' : RtlSource.unsupportedReason();
+/* the dongles this page may use; on a page of a Raspberry Pi that is the one over there */
+const devices = () => PI ? Promise.resolve([PI_DEV]) : withTimeout(navigator.usb.getDevices(), 3000, 'getDevices');
 
 /* ---------- explanations ---------- */
 /* the system (not the browser): only used to choose the steps that belong to it */
@@ -29,6 +31,7 @@ export function unsupportedInfo(why) { return { kind: why, title: t('usb_' + why
 /* -> { kind, title, text, steps } or null when the user cancelled */
 export function explain(e, stage) {
   const name = e && e.name || '', msg = String(e && (e.message || e) || ''), cause = e && e.cause, cmsg = String(cause && (cause.message || cause) || ''), all = msg + ' ' + cmsg, plat = platform(), steps = [];
+  if (e && e.pi) return { kind: 'pi-' + e.pi, title: t('pi_' + e.pi), text: t('piText_' + e.pi, { msg }), steps };
   if (name === 'NotFoundError' && stage === 'request') return null;
   if (name === 'SecurityError' && /permissions policy|disallowed/i.test(all)) return unsupportedInfo('policy');
   if (e && e.type === 2 /* UnsupportedDevice */ || /unsupported tuner/i.test(all)) return { kind: 'tuner', title: t('usb_tuner'), text: t('usb_tuner_text'), steps };
@@ -58,13 +61,14 @@ export function connect() {
   if (USB.busy || SRC === RTL) return;
   if (!S.power) audioStart();
   USB.error = null; let p;
+  if (PI) { open(PI_DEV); return; }
   try { p = navigator.usb.requestDevice({ filters: RTL_FILTERS }); } catch (e) { failed(e, 'request'); return; }
   USB.busy = true; status(t('usbChoose'));
   p.then(d => { USB.busy = false; return open(d); }, e => failed(e, 'request'));
 }
 /* one tab at a time can use the dongle. A click takes it from the other tab ('take'); a tab that connects by itself first
  * asks ('who') and leaves it where it is in use ('mine') */
-const TABS = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('sdr-advanced-usb');
+const TABS = PI || typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('sdr-advanced-usb');
 let onMine = null, opening = false, takeAsked = false;
 if (TABS) TABS.onmessage = e => {
   if (e.data === 'take') { if (SRC === RTL) RTL.lost('taken'); else if (opening) takeAsked = true; }
@@ -86,8 +90,9 @@ export async function open(dev, auto, quiet) {
   if (auto && await usedElsewhere()) return elsewhere();
   opening = true; takeAsked = false; if (TABS) TABS.postMessage('take');
   status(t(auto ? 'usbReconnecting' : 'usbConnecting'));
-  Object.assign(RTL, { rate: S.rtlRate, gain: S.rtlGain, ppm: S.rtlPpm, biasTee: S.rtlBias, direct: S.rtlDirect, offsetTune: S.rtlOffset, inflight: S.rtlInflight });
-  RTL.want = RTL.inRange(S.f) ? windowFor(RTL) : null;
+  if (PI) RTL.offsetTune = S.rtlOffset;
+  else Object.assign(RTL, { rate: S.rtlRate, gain: S.rtlGain, ppm: S.rtlPpm, biasTee: S.rtlBias, direct: S.rtlDirect, offsetTune: S.rtlOffset, inflight: S.rtlInflight });
+  if (!PI) RTL.want = RTL.inRange(S.f) ? windowFor(RTL) : null;
   try { await RTL.open(dev); }
   catch (e) {
     if (takeAsked) return elsewhere();
@@ -115,21 +120,21 @@ export function useSim() {
 export async function reconnect() {
   if (unsupported()) { connect(); return; }
   if (!S.power) audioStart();
-  try { const d = (await withTimeout(navigator.usb.getDevices(), 3000, 'getDevices')).find(isRtl); if (d) { await open(d); return; } } catch (e) { console.warn('getDevices', e); }
+  try { const d = (await devices()).find(isRtl); if (d) { await open(d); return; } } catch (e) { console.warn('getDevices', e); }
   connect();
 }
 /* a USB hiccup (not a pulled plug): connect again by itself, with longer pauses; after the last try the button remains */
 export function autoReconnect() {
   if (REC.timer || USB.busy || SRC === RTL) return;
-  if (REC.n >= REC_WAIT.length && !REC.keep()) return;
-  const last = REC.n >= REC_WAIT.length - 1, wait = REC_WAIT[Math.min(REC.n, REC_WAIT.length - 1)]; REC.n++;
+  const keep = PI || REC.keep(); if (REC.n >= REC_WAIT.length && !keep) return;
+  const last = REC.n >= REC_WAIT.length - 1, wait = REC_WAIT[Math.min(REC.n, PI ? 1 : REC_WAIT.length - 1)]; REC.n++;
   REC.timer = setTimeout(async () => {
     REC.timer = 0; let again = false;
     try {
       if (SRC !== SIM || S.srcPref !== 'rtl' || USB.busy) return;
-      const d = (await withTimeout(navigator.usb.getDevices(), 3000, 'getDevices')).find(isRtl);
+      const d = (await devices()).find(isRtl);
       if (!d) return;      // unplugged: the 'connect' event takes over
-      again = !await open(d, true, !last || REC.keep()) && REC.had;
+      again = !await open(d, true, !last || keep) && (REC.had || PI);
     } catch (e) { console.warn('auto reconnect', e); again = true; }
     if (again) autoReconnect();
   }, wait);
@@ -151,11 +156,12 @@ export function initUsb() {
     s.at = performance.now(); M.rtl = s;
     if (DSP.stale(1500)) { seen = s.dropped; bad = 0; dirty.ui = true; return; }      // not too slow but stopped: DSP.watch() repairs it
     const slow = s.rate < s.nominal * 0.93 || s.dropped > seen; seen = s.dropped; bad = slow ? bad + 1 : 0;
-    if (bad >= 5 && RTL.rate > RTL_RATE_SAFE) { bad = 0; emit('toast', ['usbTooSlow', { from: fmtRate(RTL.rate), to: fmtRate(RTL_RATE_SAFE) }]); rtlSetRate(RTL_RATE_SAFE); return; }
+    if (bad >= 5 && RTL.rate > RTL_RATE_SAFE && !PI) { bad = 0; emit('toast', ['usbTooSlow', { from: fmtRate(RTL.rate), to: fmtRate(RTL_RATE_SAFE) }]); rtlSetRate(RTL_RATE_SAFE); return; }
     if (slow) { M.lateAt = performance.now(); if (!warned && bad >= 2) { warned = true; emit('toast', ['usbBehind', { got: fmtRate(s.rate), want: fmtRate(s.nominal) }]); } }
     dirty.ui = true;
   });
   if (unsupported()) return;
+  if (PI) { if (S.srcPref !== 'sim') { S.srcPref = 'rtl'; open(PI_DEV, true).then(ok => { if (!ok) autoReconnect(); }); } return; }
   navigator.usb.addEventListener('connect', e => {
     if (!isRtl(e.device) || S.srcPref !== 'rtl' || SRC !== SIM) return;
     if (document.hidden && !REC.had) { REC.want = true; return; }      // the tab that used it goes on, also in the background
@@ -164,7 +170,7 @@ export function initUsb() {
   navigator.usb.addEventListener('disconnect', e => { if (RTL.dev && e.device === RTL.dev) RTL.lost('unplug'); });
   const auto = () => {      // an earlier visit used the dongle: connect without asking
     REC.want = false;
-    withTimeout(navigator.usb.getDevices(), 3000, 'getDevices').then(l => { const d = l.find(isRtl); if (d) open(d, true); else status(t('usbNotFound')); }).catch(e => console.warn('getDevices', e));
+    devices().then(l => { const d = l.find(isRtl); if (d) open(d, true); else status(t('usbNotFound')); }).catch(e => console.warn('getDevices', e));
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && REC.want && S.srcPref === 'rtl' && SRC === SIM && !USB.busy) auto(); });
   if (S.srcPref === 'rtl') { if (document.hidden) REC.want = true; else auto(); }

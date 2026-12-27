@@ -38,6 +38,14 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advance
 
 After that, start it with the **SDR Advanced** icon or by typing `sdr-advanced`. Stop it with `sdr-advanced stop`, update it with `sdr-advanced update`. Options, removing and what is changed on your computer: [installers/README.md](installers/README.md).
 
+**Raspberry Pi or another Debian computer without a screen**: the dongle is in the Pi, and every device in the network opens the dashboard in its browser. On the Pi:
+
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"
+```
+
+It has a command line for SSH and for the browser: [pi/README.md](pi/README.md).
+
 ## Start without installing
 
 You need Python 3.7 or newer, or Perl.
@@ -90,6 +98,7 @@ npm run soak
 | [docs/manual.pdf](docs/manual.pdf) | Manual, in Dutch, with pictures |
 | [docs/advanced-sdr-radio-architecture.pdf](docs/advanced-sdr-radio-architecture.pdf) | How it works, with diagrams |
 | [installers/README.md](installers/README.md) | Installing, starting and removing |
+| [pi/README.md](pi/README.md) | The radio on a Raspberry Pi, for every device in the network |
 | [development.md](development.md) | Phases, decisions and risks |
 | [reports/](reports/) | A report for each phase |
 | [compatibility.md](compatibility.md) | Each check by browser and tuner |
