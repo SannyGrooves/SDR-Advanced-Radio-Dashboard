@@ -1,0 +1,8 @@
+{
+  "name": "sdr-advanced-radio-dashboard",
+  "private": true,
+  "type": "module",
+  "description": "Only needed for the checks: the app itself has no build step and no dependencies.",
+  "scripts": { "test": "node app/test/run.mjs", "soak": "node app/test/soak.mjs", "shots": "node app/test/screenshots.mjs" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
