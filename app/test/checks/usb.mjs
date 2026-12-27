@@ -48,10 +48,10 @@ export default [
     for (const x of [true, false]) await both('bias tee ' + x, () => p.click('#left [data-ctl=biasTee]'), [v => rtlSetBias(v), x]);
     for (const x of [true, false]) await both('direct sampling ' + x, () => p.click('#left [data-ctl=direct]'), [v => rtlSetDirect(v), x]);
     ok(n === rates.length + gains.length + 1 + 6 + 4, 'number compared', n); clean(p); clean(r);
-  }],
+  }, { alone: true }]      /* on a busy computer both programs lower the sample rate by themselves */,
   ['settings arrive in the dongle', async b => {
-    const p = await b.rtl(); /* the mock adds up the steps of the two tuner stages; the table of librtlsdr differs from that by up to 1.5 dB */
-    for (const [i, db] of [[28, 49.6], [0, 0], [15, 28]]) { await drag(p, 'gain', i); await sleep(400); near((await mock(p)).gainDb, db, 1.5, 'gain'); } await pick(p, 'rate', 1); await sleep(500); near((await mock(p)).rate, 1024000, 5, 'rate'); await p.click('#left [data-ctl=biasTee]'); await sleep(300); same((await mock(p)).bias, true, 'bias tee');
+    const p = await b.rtl(); /* the driver raises two amplifier stages in turn until the wanted gain is reached, so it ends up to one step (4 dB) above it */
+    for (const [i, db] of [[0, 0], [15, 28], [28, 49.6]]) { await drag(p, 'gain', i); await sleep(400); near((await mock(p)).gainDb, db + 1.25, 2.75, 'gain'); } await pick(p, 'rate', 1); await sleep(500); near((await mock(p)).rate, 1024000, 5, 'rate'); await p.click('#left [data-ctl=biasTee]'); await sleep(300); same((await mock(p)).bias, true, 'bias tee');
     await p.click('#left [data-ctl=direct]'); await sleep(300); await p.evaluate(() => { sdr.setFreq(7.29e6); }); await sleep(600); const s = await mock(p); same([s.direct, s.center], [true, s.center], 'direct sampling'); near(s.center, 7.29e6, 512000, 'tuned'); await p.reload(); await p.waitForFunction(() => window.sdr && sdr.SRC === sdr.RTL && sdr.M.rtl, null, { timeout: 15000 }); same((await mock(p)).bias, false, 'the bias tee is off after a restart'); clean(p);
   }]
 ];

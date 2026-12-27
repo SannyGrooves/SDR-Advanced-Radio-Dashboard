@@ -41,8 +41,10 @@ export default [
       await p.evaluate(x => sdr.show(x, true), panel); if (panel === 'library') await sleep(1500);
       const r = await p.evaluate(async skip => {
         const re = new RegExp(skip.slice(1, -1)), root = sdr.S.panel === 'receiver' ? document : document.querySelector('#left .panel:not([hidden])'), done = [], wait = ms => new Promise(r => setTimeout(r, ms));
-        for (const e of [...root.querySelectorAll('[data-ctl=band]'), ...root.querySelectorAll('[data-ctl]:not([data-ctl=band])')]) {
-          if (re.test(e.dataset.ctl) || e.dataset.ctl === 'panelClose' || !e.isConnected || e.disabled || !e.offsetParent) continue; done.push(e.dataset.ctl);
+        /* a control can replace others (a group replaces its list), so look again after each one; of a list at most 12 rows */
+        const seen = new Set(), next = () => [...root.querySelectorAll('[data-ctl]')].find(e => !seen.has(e) && !re.test(e.dataset.ctl) && e.dataset.ctl !== 'panelClose' && !e.disabled && e.offsetParent && done.filter(x => x === e.dataset.ctl).length < 12);
+        for (let e; (e = next());) {
+          seen.add(e); done.push(e.dataset.ctl);
           if (e.type === 'range') for (const v of [e.min, e.max, (+e.min + +e.max) / 2]) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }
           else if (e.tagName === 'SELECT') for (let i = 0; i < Math.min(e.length, 6); i++) { e.selectedIndex = i; e.dispatchEvent(new Event('change', { bubbles: true })); await wait(5); }
           else if (e.matches('.seg')) for (const b of e.querySelectorAll('button:not(:disabled)')) b.click(); else e.click();
