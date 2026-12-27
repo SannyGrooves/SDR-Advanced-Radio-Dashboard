@@ -11,7 +11,11 @@ env:
   SDR_ADVANCED_BRANCH: ${{ github.ref_name }}
 jobs:
   radio:
-    name: Service and dashboard
+    name: Service and dashboard, ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,8 +24,10 @@ jobs:
         with: { node-version: 22 }
       - run: shellcheck -S warning pi/*.sh pi/test/*.sh
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:pi
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser == 'firefox'      # it plays sound only when there is a sound card
+        run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=dummy
+      - run: npm run test:pi -- --browser ${{ matrix.browser }}
   install:
     name: Install on ${{ matrix.image }}, ${{ matrix.os }}
     strategy:

@@ -9,7 +9,7 @@
 <p>Met een <b>RTL-SDR-dongle</b> ontvang je radiosignalen van 24 tot 1766 MHz, en met sommige dongles ook kortegolf. Zonder dongle draait de app als <b>simulatie</b> met verzonnen zenders, zodat je alles kunt uitproberen. Alles gebeurt op je eigen computer: de app haalt niets van internet en verstuurt niets.</p>
 <div class="warn"><b>Nog niet getest met een echte dongle.</b> Alles rond USB is gecontroleerd met een nagebootste dongle. Werkt er iets niet, klik dan op <i>Diagnose kopiëren</i> (hoofdstuk 12) en bewaar de tekst.</div>
 <nav class="toc"><b>Inhoud</b><ol>
-<li><a href="#installeren">Installeren en starten</a></li><li><a href="#scherm">Het scherm</a></li><li><a href="#dongle">De dongle verbinden</a></li><li><a href="#afstemmen">Afstemmen</a></li><li><a href="#bediening">Modus, filter en geluid</a></li><li><a href="#beeld">Spectrum en waterval</a></li><li><a href="#zenders">Presets, geheugens en zenders</a></li><li><a href="#scanner">Scanner en autoscan</a></li><li><a href="#toetsen">Sneltoetsen</a></li><li><a href="#mobiel">Telefoon en tablet</a></li><li><a href="#nietaf">Wat nog niet werkt</a></li><li><a href="#problemen">Problemen oplossen</a></li>
+<li><a href="#installeren">Installeren en starten</a></li><li><a href="#scherm">Het scherm</a></li><li><a href="#dongle">De dongle verbinden</a></li><li><a href="#afstemmen">Afstemmen</a></li><li><a href="#bediening">Modus, filter en geluid</a></li><li><a href="#beeld">Spectrum en waterval</a></li><li><a href="#zenders">Presets, geheugens en zenders</a></li><li><a href="#scanner">Scanner en autoscan</a></li><li><a href="#toetsen">Sneltoetsen</a></li><li><a href="#mobiel">Telefoon en tablet</a></li><li><a href="#nietaf">Wat nog niet werkt</a></li><li><a href="#problemen">Problemen oplossen</a></li><li><a href="#pi">Raspberry Pi: luisteren op elk apparaat</a></li>
 </ol></nav>
 </section>
 
@@ -146,7 +146,7 @@ sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</pre>
 <h2 id="mobiel" class="new">10. Telefoon en tablet</h2>
 <p>Op een klein scherm staan de knoppen onderaan. <b>Bediening</b> opent afstemknop, modus en filter; <b>Meer</b> toont de overige panelen. Zoom met twee vingers en tik om af te stemmen.</p>
 <div class="three"><figure><img src="../images/telefoon.jpg" alt="Telefoon: ontvanger"><figcaption>Ontvanger</figcaption></figure><figure><img src="../images/telefoon-bediening.jpg" alt="Telefoon: bediening"><figcaption>Bediening</figcaption></figure><figure><img src="../images/telefoon-meer.jpg" alt="Telefoon: meer"><figcaption>Meer</figcaption></figure></div>
-<p>De installers zijn voor Windows, Mac en Linux, en de app is daar alleen op de computer zelf te openen. Voor een telefoon moet de map <code>app/</code> op een webserver met <code>https://</code> staan. Een RTL-SDR werkt dan op Android met Chrome en een USB-OTG-adapter. Op een iPhone of iPad werkt alleen de simulatie.</p>
+<p>Met de gewone installatie opent de app alleen op de computer zelf. Wil je op je telefoon of tablet luisteren, zet de dongle dan in een Raspberry Pi (<a href="#pi">hoofdstuk 13</a>). Een andere manier is de map <code>app/</code> op een webserver met <code>https://</code>. Een RTL-SDR werkt dan op Android met Chrome en een USB-OTG-adapter.</p>
 
 <h2 id="nietaf" class="new">11. Wat nog niet werkt</h2>
 <p>Deze schermen en knoppen staan er al, maar zeggen “Nog niet beschikbaar” of laten geen gegevens zien:</p>
@@ -171,4 +171,25 @@ sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</pre>
 <tr><td><code>sdr-advanced</code> wordt niet gevonden</td><td>Open een nieuw venster, of plak de installatieregel opnieuw.</td></tr></table>
 <div class="two crop" style="--h:86mm"><figure><img src="../images/dongle-geen-toegang.jpg" alt="Uitleg bij geen toegang"><figcaption>Lukt verbinden niet, dan toont de app de stappen voor jouw systeem.</figcaption></figure><figure><img src="../images/diagnose.jpg" alt="Het paneel Geluid en diagnose"><figcaption>Geluid en diagnose.</figcaption></figure></div>
 <p><b>Diagnose kopiëren</b> zet browser, tuner, instellingen en recente fouten op het klembord. Er wordt niets verstuurd. Het serienummer van de dongle en je geheugens staan er niet in.</p>
+
+<h2 id="pi" class="new">13. Raspberry Pi: luisteren op elk apparaat</h2>
+<p>De dongle zit in een Raspberry Pi die met een netwerkkabel aan je router hangt. Een scherm is niet nodig: elke telefoon, tablet of computer in je netwerk opent de ontvanger in de browser, ook met Firefox of Safari. Het werkt op Raspberry Pi OS, Debian 12 en 13, en Ubuntu.</p>
+<div class="warn"><b>Nog niet getest op een echte Raspberry Pi.</b> De radio is gecontroleerd met een nagebootste dongle.</div>
+<h3>Installeren</h3>
+<p>Plak deze regel op de Raspberry Pi, bijvoorbeeld via SSH, als gewone gebruiker:</p>
+<pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"</pre>
+<p>Aan het eind zie je het adres, bijvoorbeeld <code>https://192.168.1.20:8443/</code>, en een wachtwoord. Schrijf het op, want het verschijnt maar één keer. De browser waarschuwt de eerste keer dat hij het certificaat niet kent. Dat klopt: de Raspberry Pi heeft het zelf gemaakt. Kies voor doorgaan. Met dezelfde regel werk je later bij.</p>
+<h3>De opdrachtregel</h3>
+<p>Typ via SSH <code>server-cli.sh</code>. Valt de verbinding weg, typ het dan opnieuw en je bent terug op hetzelfde scherm. In de browser geef je dezelfde opdrachten in het paneel <b>Opdracht</b>. De radio start met de Raspberry Pi mee en loopt door, ook als niemand is ingelogd.</p>
+<figure><img src="../images/raspberry-pi.jpg" alt="De opdrachtregel in de browser"><figcaption>Het paneel Opdracht, met een nagebootste dongle.</figcaption></figure>
+<table class="nw" style="break-inside:avoid"><thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tr><td><code>tune 100.6 wfm</code>, of <code>100.6</code></td><td>afstemmen, met of zonder modus</td></tr>
+<tr><td><code>mode usb</code>, <code>width 2400</code></td><td>modus en filterbreedte in Hz</td></tr>
+<tr><td><code>up</code>, <code>down 5</code></td><td>stappen omhoog of omlaag</td></tr>
+<tr><td><code>squelch 10</code>, <code>gain 30</code>, <code>gain auto</code></td><td>squelch en versterking in dB</td></tr>
+<tr><td><code>scan</code>, <code>next</code>, <code>stop</code></td><td>de band scannen, in de ontvanger die het laatst is gebruikt</td></tr>
+<tr><td><code>status</code>, <code>clients</code>, <code>log</code>, <code>restart</code></td><td>hoe het gaat, en opnieuw starten</td></tr>
+<tr><td><code>password</code></td><td>een nieuw wachtwoord; alleen via SSH, en elk apparaat moet opnieuw inloggen</td></tr></table>
+<p>Frequentie, modus, filter en squelch gelden voor alle apparaten samen. Het volume stel je per apparaat in. Eén luisteraar gebruikt ongeveer 33 Mbit per seconde. Hapert het geluid via wifi, typ dan <code>rate 1.024</code>: dat halveert het.</p>
+<div class="note">Gebruik dit alleen in je eigen netwerk en zet de poort niet open naar internet.</div>
 </body></html>
