@@ -1,4 +1,4 @@
-/* build.mjs - prints docs/src/manual.html and docs/src/architecture.html to PDF in docs/:  npm run docs
+/* build.mjs - prints the manual, the Raspberry Pi manual and the architecture document to PDF in docs/:  npm run docs
  * The pictures are made separately with npm run docs:images. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), src = path.dirname(fileURLToPath(import.meta.url)), marks = JSON.parse(fs.readFileSync(path.join(src, 'marks.json'), 'utf8'));
 const browser = await chromium.launch();
-for (const [from, to, page] of [['manual.html', 'manual.pdf', 'Pagina'], ['architecture.html', 'advanced-sdr-radio-architecture.pdf', 'Page']]) {
+for (const [from, to, page] of [['manual.html', 'manual.pdf', 'Pagina'], ['raspberry-pi-manual.html', 'raspberry-pi-manual.pdf', 'Pagina'], ['architecture.html', 'advanced-sdr-radio-architecture.pdf', 'Page']]) {
   const p = await browser.newPage(); await p.goto(pathToFileURL(path.join(src, from)).href);
   const missing = await p.evaluate(marks => {
     // the numbers on the pictures: <div class="ann" data-marks="name">

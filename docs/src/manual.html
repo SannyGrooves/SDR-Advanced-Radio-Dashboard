@@ -16,9 +16,9 @@
 <h2 id="installeren">1. Installeren en starten</h2>
 <p>Eén regel installeert wat ontbreekt, start SDR Advanced en opent de browser. Gebruik je gewone gebruiker, zonder <code>sudo</code> of “Als administrator uitvoeren”.</p>
 <h3>Windows 10 en 11: plak in PowerShell</h3>
-<pre>irm https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install-windows.ps1 | iex</pre>
+<pre class="one">irm https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install-windows.ps1 | iex</pre>
 <h3>Mac: plak in Terminal. Linux: plak in een terminal</h3>
-<pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install.sh)"</pre>
+<pre class="one">bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/installers/install.sh)"</pre>
 <table><thead><tr><th></th><th>Windows</th><th>Mac</th><th>Linux</th></tr></thead>
 <tr><td>Webserver</td><td>installeert Python als het ontbreekt</td><td>gebruikt Perl, dat al in macOS zit</td><td>gebruikt Python of Perl; installeert Python als beide ontbreken</td></tr>
 <tr><td>Browser</td><td>Edge zit al in Windows</td><td>biedt Google Chrome aan als er geen geschikte browser is</td><td>biedt Google Chrome of Chromium aan</td></tr>
@@ -176,8 +176,8 @@ sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</pre>
 <p>De dongle zit in een Raspberry Pi die met een netwerkkabel aan je router hangt. Een scherm is niet nodig: elke telefoon, tablet of computer in je netwerk opent de ontvanger in de browser, ook met Firefox of Safari. Het werkt op Raspberry Pi OS, Debian 12 en 13, en Ubuntu.</p>
 <div class="warn"><b>Nog niet getest op een echte Raspberry Pi.</b> De radio is gecontroleerd met een nagebootste dongle.</div>
 <h3>Installeren</h3>
-<p>Plak deze regel op de Raspberry Pi, bijvoorbeeld via SSH, als gewone gebruiker:</p>
-<pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"</pre>
+<p>Alle stappen, vanaf een leeg SD-kaartje, staan in <b>SDR Advanced op de Raspberry Pi</b> (<code>docs/raspberry-pi-manual.pdf</code>). Draait je Raspberry Pi al, plak dan deze regel erop, bijvoorbeeld via SSH, als gewone gebruiker:</p>
+<pre class="one">bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"</pre>
 <p>Aan het eind zie je het adres, bijvoorbeeld <code>https://192.168.1.20:8443/</code>, en een wachtwoord. Schrijf het op, want het verschijnt maar één keer. De browser waarschuwt de eerste keer dat hij het certificaat niet kent. Dat klopt: de Raspberry Pi heeft het zelf gemaakt. Kies voor doorgaan. Met dezelfde regel werk je later bij.</p>
 <h3>De opdrachtregel</h3>
 <p>Typ via SSH <code>server-cli.sh</code>. Valt de verbinding weg, typ het dan opnieuw en je bent terug op hetzelfde scherm. In de browser geef je dezelfde opdrachten in het paneel <b>Opdracht</b>. De radio start met de Raspberry Pi mee en loopt door, ook als niemand is ingelogd.</p>

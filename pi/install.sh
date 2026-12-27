@@ -7,6 +7,7 @@
 #
 # Run it as your normal user. Run it again to update. Options, after a word such as 'sdr' with the curl line:
 #   --port N      another port than 8443
+#   --users N     how many devices can listen at the same time, 1 to 20; normally 4, or 2 on a Pi 3 or older. An update keeps it
 #   --uninstall   remove it; --uninstall --purge also removes the settings, the password and the certificate
 # Environment: SDR_ADVANCED_REPO and SDR_ADVANCED_BRANCH install from another copy or branch.
 set -u
@@ -20,7 +21,7 @@ LINK=/usr/local/bin/server-cli.sh
 RULES=/etc/udev/rules.d/71-sdr-advanced-server.rules
 BLACKLIST=/etc/modprobe.d/sdr-advanced-server.conf
 ACCOUNT=sdr-advanced
-PORT=""; UNINSTALL=0; PURGE=0; TMP=""
+PORT=""; USERS=""; UNINSTALL=0; PURGE=0; TMP=""
 
 step() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
@@ -43,10 +44,11 @@ uninstall() {
 }
 
 main() {
-  local here="" src="" f version answer group old_port=8443 n
+  local here="" src="" f version answer group old_port=8443 old_users="" n
   while [ $# -gt 0 ]; do
     case "$1" in
       --port) PORT="${2:-}"; [[ "$PORT" =~ ^[0-9]{4,5}$ ]] && [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || die "--port needs a number from 1024 to 65535"; shift ;;
+      --users) USERS="${2:-}"; [[ "$USERS" =~ ^[0-9]{1,2}$ ]] && [ "$((10#$USERS))" -ge 1 ] && [ "$((10#$USERS))" -le 20 ] || die "--users needs a number from 1 to 20"; USERS=$((10#$USERS)); shift ;;
       --uninstall) UNINSTALL=1 ;;
       --purge) PURGE=1 ;;
       *) die "unknown option: $1" ;;
@@ -99,8 +101,8 @@ END2
   sudo mkdir -p "$BASE.new" && sudo cp -R "$src/app" "$BASE.new/app" && sudo rm -rf "$BASE.new/app/test" "$BASE.new/app/.run" &&
     sudo cp "$src/pi/sdr-pi.py" "$src/pi/login.html" "$src/pi/server-cli.sh" "$src/pi/install.sh" "$BASE.new/" &&
     sudo chown -R root:root "$BASE.new" && sudo chmod -R u=rwX,go=rX "$BASE.new" && sudo chmod 755 "$BASE.new/server-cli.sh" || die "copy failed"
-  if [ -f "$UNIT" ]; then old_port="$(sed -n 's/^ExecStart=.*--port \([0-9]*\).*/\1/p' "$UNIT")"; fi      # an update keeps the port
-  PORT="${PORT:-${old_port:-8443}}"
+  if [ -f "$UNIT" ]; then old_port="$(sed -n 's/^ExecStart=.*--port \([0-9]*\).*/\1/p' "$UNIT")"; old_users="$(sed -n 's/^ExecStart=.*--max-clients[ =]\([0-9]*\).*/\1/p' "$UNIT")"; fi      # an update keeps both
+  PORT="${PORT:-${old_port:-8443}}"; USERS="${USERS:-$old_users}"
   sudo systemctl stop sdr-advanced 2>/dev/null
   sudo rm -rf "$BASE" && sudo mv "$BASE.new" "$BASE" || die "could not replace the old version"
   if [ -e "$LINK" ] && [ "$(readlink "$LINK")" != "$BASE/server-cli.sh" ]; then warn "$LINK exists already and is not from this installer. Use $BASE/server-cli.sh"
@@ -115,7 +117,7 @@ After=network-online.target
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/usr/bin/python3 $BASE/sdr-pi.py --app $BASE/app --data $DATA --port $PORT
+ExecStart=/usr/bin/python3 $BASE/sdr-pi.py --app $BASE/app --data $DATA --port $PORT${USERS:+ --max-clients $USERS}
 User=$ACCOUNT
 Group=$group
 SupplementaryGroups=plugdev

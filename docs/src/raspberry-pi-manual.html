@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="nl">
+<head><meta charset="utf-8"><title>Installatiehandleiding SDR Advanced op de Raspberry Pi</title><link rel="stylesheet" href="doc.css"></head>
+<body>
+<section class="cover">
+<h1>SDR Advanced op de Raspberry Pi</h1>
+<p class="sub">Installatiehandleiding, van een leeg SD-kaartje tot radio op elk apparaat</p>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="De antenne en de dongle zitten aan de Raspberry Pi. Die hangt met een kabel aan de router. Telefoon, tablet en computer luisteren via de router." style="width:100%;display:block" font-family="Arial, Liberation Sans, sans-serif" font-size="13" fill="#1c2733" text-anchor="middle">
+<g fill="none" stroke="#1f4e79" stroke-width="2"><path d="M112 95H146M266 95H346"/><path d="M466 95H506M506 35V155M506 35H540M506 95H540M506 155H540" stroke-dasharray="5 4"/></g>
+<g fill="#eef4fa" stroke="#1f4e79" stroke-width="1.5"><rect x="6" y="65" width="106" height="60" rx="6"/><rect x="146" y="65" width="120" height="60" rx="6" fill="#ffe9c2"/><rect x="346" y="65" width="120" height="60" rx="6"/><rect x="540" y="12" width="174" height="46" rx="6"/><rect x="540" y="72" width="174" height="46" rx="6"/><rect x="540" y="132" width="174" height="46" rx="6"/></g>
+<text x="59" y="91">Antenne en</text><text x="59" y="108">RTL-SDR</text><text x="206" y="100" font-weight="700">Raspberry Pi</text><text x="306" y="86" font-size="11">netwerkkabel</text><text x="406" y="100">Router</text><text x="627" y="40">Telefoon</text><text x="627" y="100">Tablet</text><text x="627" y="160">Computer</text></svg></figure>
+<p>De RTL-SDR zit in de Raspberry Pi. Elke telefoon, tablet en computer in je netwerk opent daarna dezelfde uitgebreide ontvanger in de browser. Op die apparaten hoef je niets te installeren, en de Raspberry Pi heeft geen scherm of toetsenbord nodig.</p>
+<h3>In het kort</h3>
+<ol><li>Zet Raspberry Pi OS op een SD-kaartje, met SSH aan.</li><li>Sluit de dongle, de netwerkkabel en de voeding aan.</li><li>Maak op je computer verbinding met <code>ssh jouwnaam@sdr.local</code>.</li><li>Plak daar de installatieregel (<a href="#installeren">stap 4</a>).</li><li>Open het adres dat je krijgt op je telefoon of computer, en log in.</li></ol>
+<p>Draait je Raspberry Pi al, en kun je er een terminal op openen? Begin dan bij <a href="#installeren">stap 4</a>.</p>
+<div class="warn"><b>Nog niet getest op een echte Raspberry Pi.</b> De installatie is getest op Debian 12 en 13, ook op een 64-bits ARM-processor. De ontvangst is getest met een nagebootste dongle.</div>
+<nav class="toc"><b>Inhoud</b><ol>
+<li><a href="#kaartje">Het SD-kaartje maken</a></li><li><a href="#aansluiten">Aansluiten en aanzetten</a></li><li><a href="#ssh">Verbinden met SSH</a></li><li><a href="#installeren">SDR Advanced installeren</a></li><li><a href="#openen">De ontvanger openen</a></li><li><a href="#samen">Samen luisteren</a></li><li><a href="#opdrachten">Bedienen met opdrachten</a></li><li><a href="#beheer">Bijwerken, instellen, verwijderen</a></li><li><a href="#problemen">Problemen oplossen</a></li>
+</ol></nav>
+</section>
+
+<h2>Wat je nodig hebt</h2>
+<table class="nw"><thead><tr><th>Onderdeel</th><th>Advies</th></tr></thead>
+<tr><td>Raspberry Pi</td><td>Een Pi 4 of 5 voor maximaal 4 luisteraars. Een Pi 3 kan ook, met maximaal 2 luisteraars.</td></tr>
+<tr><td>Voeding</td><td>Pi 5: 27 W, USB-C. Pi 4: 15 W, USB-C. Pi 3: 12,5 W, micro-USB. Een te zwakke voeding geeft storingen met USB.</td></tr>
+<tr><td>SD-kaartje</td><td>microSD van 8 GB of meer, en een kaartlezer voor je computer</td></tr>
+<tr><td>Netwerkkabel</td><td>van de Raspberry Pi naar je router. Wifi kan ook, maar hapert eerder.</td></tr>
+<tr><td>RTL-SDR met antenne</td><td>een dongle met tuner R820T, R820T2 of R828D, zoals de RTL-SDR Blog V3 en V4</td></tr>
+<tr><td>Computer</td><td>met Windows, macOS of Linux, alleen voor de installatie</td></tr></table>
+
+<h2 id="kaartje">1. Het SD-kaartje maken</h2>
+<div class="warn">Alles wat op het SD-kaartje staat, wordt gewist.</div>
+<ol>
+<li>Download <b>Raspberry Pi Imager</b> op je computer van <code>raspberrypi.com/software</code>, installeer het en start het.</li>
+<li><b>Device:</b> kies jouw model en klik op <b>Next</b>.</li>
+<li><b>OS:</b> kies <b>Raspberry Pi OS Lite (64-bit)</b>. Je vindt het meestal onder <b>Raspberry Pi OS (other)</b>. Lite heeft geen bureaublad, en dat is hier niet nodig. De gewone versie werkt ook, maar vraagt een kaartje van 32 GB.</li>
+<li><b>Storage:</b> steek het SD-kaartje in je computer en kies het. Laat <b>Exclude system drives</b> aangevinkt.</li>
+<li><b>Customisation:</b> vul dit in. Zonder deze stap kun je straks niet verbinden.
+<table class="nw" style="margin-top:2mm"><thead><tr><th>Tabblad</th><th>Wat je invult</th></tr></thead>
+<tr><td>Hostname</td><td><code>sdr</code>. De Raspberry Pi heet dan <code>sdr.local</code> in je netwerk.</td></tr>
+<tr><td>Localisation</td><td>Amsterdam of Brussel, met de tijdzone en het toetsenbord die erbij horen</td></tr>
+<tr><td>User</td><td>een gebruikersnaam in kleine letters en een wachtwoord. Schrijf beide op.</td></tr>
+<tr><td>Wi-Fi</td><td>overslaan als je een netwerkkabel gebruikt</td></tr>
+<tr><td>Remote access</td><td>zet <b>Enable SSH</b> aan en kies <b>Use password authentication</b></td></tr></table></li>
+<li><b>Writing:</b> klik op <b>Write</b> en daarna op <b>I understand, erase and write</b>. Wacht tot ook de controle klaar is, klik op <b>Finish</b> en haal het kaartje eruit.</li>
+</ol>
+<div class="note">Ziet jouw Imager er anders uit, dan is het een andere versie. Belangrijk zijn alleen de naam <code>sdr</code>, je gebruiker met wachtwoord, en dat SSH aanstaat.</div>
+
+<h2 id="aansluiten">2. Aansluiten en aanzetten</h2>
+<ol><li>Steek het SD-kaartje in de Raspberry Pi.</li><li>Sluit de antenne aan op de RTL-SDR, en steek de RTL-SDR in een USB-poort, liefst zonder hub.</li><li>Verbind de Raspberry Pi met de netwerkkabel aan je router.</li><li>Sluit als laatste de voeding aan. De eerste keer opstarten duurt langer: wacht ongeveer vijf minuten.</li></ol>
+
+<h2 id="ssh">3. Verbinden met SSH</h2>
+<p>Met SSH typ je op je eigen computer opdrachten die op de Raspberry Pi worden uitgevoerd. Je computer moet op hetzelfde netwerk zitten.</p>
+<ol>
+<li>Open een venster voor opdrachten.<br>Windows 10 en 11: open <b>PowerShell</b> via het startmenu. Mac: open <b>Terminal</b>. Linux: open een terminal.</li>
+<li>Typ deze regel, met jouw gebruikersnaam uit stap 1, en druk op Enter:
+<pre>ssh jouwnaam@sdr.local</pre></li>
+<li>De eerste keer vraagt SSH of je deze computer vertrouwt. Typ <code>yes</code> en druk op Enter.</li>
+<li>Typ het wachtwoord uit stap 1 en druk op Enter. Je ziet niets verschijnen terwijl je typt. Dat hoort zo.</li>
+</ol>
+<p>Zie je een regel als deze, dan ben je op de Raspberry Pi:</p>
+<pre>jouwnaam@sdr:~ $</pre>
+<h3>Wordt <code>sdr.local</code> niet gevonden?</h3>
+<p>Zoek op de pagina van je router, bij de aangesloten apparaten, het IP-adres van <code>sdr</code>. Gebruik dat in plaats van de naam, bijvoorbeeld <code>ssh jouwnaam@192.168.1.20</code>.</p>
+
+<h2 id="installeren" class="new">4. SDR Advanced installeren</h2>
+<div class="warn"><b>Plak de regel in het SSH-venster van stap 3</b>, achter <code>jouwnaam@sdr:~ $</code>. In de browser, in een chat of in een gewoon venster van je eigen computer werkt hij niet.</div>
+<p>Kopieer deze regel helemaal, van <code>bash</code> tot en met het laatste aanhalingsteken:</p>
+<pre class="one">bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"</pre>
+<ol><li>Plak hem in het SSH-venster. In PowerShell plak je met de rechtermuisknop of <kbd>Ctrl</kbd>+<kbd>V</kbd>, op een Mac met <kbd>Cmd</kbd>+<kbd>V</kbd>, op Linux met <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>. Druk op Enter.</li>
+<li>Vraagt hij om een wachtwoord (<code>[sudo] password</code>), typ dan het wachtwoord van stap 1. Zet zelf geen <code>sudo</code> voor de regel.</li>
+<li>Wacht tot er <code>Finished</code> staat. Het einde ziet er ongeveer zo uit:</li></ol>
+<pre>==> Finished
+100 MHz WFM, width 180000 Hz
+tuner R820T, 2.048 million samples a second, gain auto, ppm 0
+squelch off, bias tee off, direct sampling off
+listening: 0 of at most 4
+dashboard: <b>https://192.168.1.20:8443/</b>
+
+New password: <b>xxxxx-xxxxx-xxxxx</b></pre>
+<p><b>Schrijf het adres en het nieuwe wachtwoord op.</b> Het wachtwoord verschijnt maar één keer. Het is een ander wachtwoord dan dat van stap 1: dit is voor de radio.</p>
+<p>Staat er <code>no RTL-SDR is plugged in</code>, dan is de installatie wel gelukt, maar ziet de Raspberry Pi de dongle niet. Steek hem opnieuw in; de radio begint dan vanzelf.</p>
+<div class="note">Je mag het SSH-venster nu sluiten. De radio draait door en start vanzelf mee als de Raspberry Pi aangaat.</div>
+
+<h2 id="openen" class="new">5. De ontvanger openen</h2>
+<p>Doe dit op elk apparaat waarop je wilt luisteren. Het moet op hetzelfde netwerk zitten als de Raspberry Pi.</p>
+<div class="side"><div><ol>
+<li>Open de browser en typ het adres van stap 4, met <code>https://</code> ervoor en <code>:8443</code> erachter. Vaak werkt ook <code>https://sdr.local:8443/</code>.</li>
+<li>De browser waarschuwt één keer dat de verbinding niet privé of niet veilig is. Dat klopt hier: de Raspberry Pi heeft zijn certificaat zelf gemaakt, en de browser kent het niet. Ga alleen door als het adres dat van jouw Raspberry Pi is.
+<table class="nw" style="margin-top:2mm"><thead><tr><th>Browser</th><th>Zo ga je door</th></tr></thead>
+<tr><td>Chrome, Edge</td><td><b>Geavanceerd</b>, daarna <b>Doorgaan naar</b> het adres</td></tr>
+<tr><td>Firefox</td><td><b>Geavanceerd</b>, daarna het risico aanvaarden en doorgaan</td></tr>
+<tr><td>Safari</td><td><b>Toon details</b>, daarna <b>bezoek deze website</b></td></tr></table></li>
+<li>Typ het wachtwoord van stap 4 en kies <b>Inloggen</b>.</li>
+<li>Druk op de aan/uit-knop linksboven voor het geluid. Browsers spelen pas geluid af na een klik.</li>
+<li>Kies een band, bijvoorbeeld <b>FM-omroep</b>, en stem af.</li></ol>
+<p>Zet het adres als bladwijzer of op je beginscherm, dan ben je er de volgende keer meteen.</p></div>
+<figure><img src="../images/pi-inloggen.jpg" alt="Het inlogscherm op een telefoon"><figcaption>Inloggen op een telefoon.</figcaption></figure></div>
+<p>Je hebt dezelfde ontvanger als in de gewone versie, met alle panelen. Hoe die werkt, staat in de <b>Handleiding SDR Advanced</b> (<code>docs/manual.pdf</code>). Alleen verbind je hier geen dongle in de browser: dat doet de Raspberry Pi. Daarom werken ook Firefox en Safari.</p>
+<div style="display:grid;grid-template-columns:1fr 41mm;gap:0 6mm;align-items:start;break-inside:avoid"><figure><img src="../images/pi-ontvanger.jpg" alt="De ontvanger op een computer"><figcaption>De ontvanger op een computer, met een nagebootste dongle.</figcaption></figure><figure><img src="../images/pi-telefoon.jpg" alt="De ontvanger op een telefoon"><figcaption>En op een telefoon.</figcaption></figure></div>
+
+<h2 id="samen" class="new">6. Samen luisteren</h2>
+<table><thead><tr><th style="width:32%">Voor iedereen hetzelfde</th><th>Per apparaat apart</th></tr></thead>
+<tr><td>frequentie, modus, filter, squelch en de instellingen van de dongle</td><td>volume, het beeld, geheugens en je eigen zenderlijst</td></tr></table>
+<p>Er is één radio. Stemt iemand af, dan verandert de zender op alle apparaten, en de laatste wijziging geldt. Iedereen gebruikt hetzelfde wachtwoord.</p>
+<p>Er kunnen 4 apparaten tegelijk luisteren, of 2 op een Pi 3 of ouder. Het volgende apparaat krijgt de melding <i>Te veel luisteraars</i>. In <a href="#beheer">hoofdstuk 8</a> staat hoe je dit aantal verandert.</p>
+<p>Eén luisteraar gebruikt ongeveer 33 Mbit per seconde van je netwerk. Hapert het geluid via wifi, geef dan de opdracht <code>rate 1.024</code>. Dat halveert het, en je ziet dan een half zo breed stuk van de band.</p>
+<div class="warn"><b>Alleen in je eigen netwerk.</b> Zet poort 8443 in je router niet open naar internet. Wil je van buitenaf luisteren, gebruik dan een VPN naar je huis.</div>
+
+<h2 id="opdrachten">7. Bedienen met opdrachten</h2>
+<p>Dat kan op twee plaatsen, met dezelfde opdrachten:</p>
+<ul><li><b>In de browser:</b> open het paneel <b>Opdracht</b>. Dit werkt op elk apparaat.</li><li><b>Via SSH:</b> verbind zoals in stap 3 en typ <code>server-cli.sh</code>. Valt de verbinding weg, typ het dan opnieuw en je bent terug op hetzelfde scherm. Met <code>exit</code> ga je eruit; de radio speelt door.</li></ul>
+<table class="nw"><thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tr><td><code>100.6</code>, of <code>tune 100.6 wfm</code></td><td>afstemmen op 100,6 MHz, met of zonder modus</td></tr>
+<tr><td><code>mode am</code>, <code>width 6000</code></td><td>modus en filterbreedte in Hz</td></tr>
+<tr><td><code>squelch 10</code>, <code>squelch off</code></td><td>ruisonderdrukking</td></tr>
+<tr><td><code>gain 30</code>, <code>gain auto</code></td><td>versterking in dB, of automatisch</td></tr>
+<tr><td><code>status</code>, <code>clients</code></td><td>hoe het gaat, en wie er luistert</td></tr>
+<tr><td><code>help</code></td><td>alle opdrachten</td></tr></table>
+
+<h2 id="beheer" class="new">8. Bijwerken, instellen, verwijderen</h2>
+<p>Dit doe je allemaal via SSH (stap 3).</p>
+<h3>Bijwerken</h3>
+<p>Plak de installatieregel van stap 4 opnieuw. Wachtwoord, poort, aantal luisteraars en instellingen blijven staan. De radio is even stil.</p>
+<h3>Nieuw wachtwoord</h3>
+<pre>server-cli.sh password</pre>
+<p>Het nieuwe wachtwoord verschijnt één keer. Alle apparaten moeten daarna opnieuw inloggen.</p>
+<h3>Meer luisteraars of een andere poort</h3>
+<p>De installer staat ook op de Raspberry Pi. Zo geef je hem een optie mee; hij werkt dan meteen bij. Het aantal luisteraars mag 1 tot 20 zijn. Vier is getest; of jouw Raspberry Pi en netwerk er meer aankunnen, merk je aan haperend geluid.</p>
+<pre>bash /opt/sdr-advanced/install.sh --users 6
+bash /opt/sdr-advanced/install.sh --port 9443</pre>
+<h3>Een vast adres</h3>
+<p>Je router kan de Raspberry Pi later een ander adres geven. Zet in je router een vast adres (DHCP-reservering) voor <code>sdr</code>. Het huidige adres vraag je op met <code>server-cli.sh status</code>.</p>
+<h3>Uitzetten</h3>
+<p>Trek niet zomaar de stekker eruit, want dat kan het SD-kaartje beschadigen. Typ eerst dit en wacht tot het groene lampje niet meer knippert:</p>
+<pre>sudo poweroff</pre>
+<h3>Verwijderen</h3>
+<pre>bash /opt/sdr-advanced/install.sh --uninstall</pre>
+<p>Met <code>--uninstall --purge</code> verdwijnen ook de instellingen en het wachtwoord.</p>
+
+<h2 id="problemen" class="new">9. Problemen oplossen</h2>
+<table><thead><tr><th style="width:33%">Melding of probleem</th><th>Oplossing</th></tr></thead>
+<tr><td><code>Could not resolve hostname sdr.local</code></td><td>Wacht tot de Raspberry Pi helemaal is opgestart, en gebruik anders het IP-adres uit je router (stap 3).</td></tr>
+<tr><td><code>Connection refused</code> bij SSH</td><td>SSH staat uit. Maak het SD-kaartje opnieuw met <b>Enable SSH</b> aan. Heeft de Raspberry Pi een scherm en toetsenbord, dan kan het ook met <code>sudo raspi-config</code>, onder <b>Interface Options</b>.</td></tr>
+<tr><td><code>Permission denied</code> bij SSH</td><td>De gebruikersnaam of het wachtwoord klopt niet. Gebruik die van stap 1, niet het wachtwoord van de radio.</td></tr>
+<tr><td><code>REMOTE HOST IDENTIFICATION HAS CHANGED</code></td><td>Dit komt doordat je het SD-kaartje opnieuw hebt gemaakt. Typ op je eigen computer <code>ssh-keygen -R sdr.local</code> en verbind opnieuw. Heb je niets veranderd, zoek dan eerst uit welk apparaat antwoordt.</td></tr>
+<tr><td><code>curl: command not found</code></td><td>Typ <code>sudo apt update &amp;&amp; sudo apt install curl</code> en plak de installatieregel opnieuw.</td></tr>
+<tr><td><code>run this as your normal user, without sudo</code></td><td>Plak de regel zonder <code>sudo</code> ervoor, en niet als <code>root</code>.</td></tr>
+<tr><td><code>this installer is for Raspberry Pi OS, Debian and Ubuntu</code></td><td>Je plakte de regel op een andere computer. Verbind eerst met SSH (stap 3).</td></tr>
+<tr><td>De pagina opent niet</td><td>Controleer <code>https://</code> en <code>:8443</code> in het adres. Zit het apparaat op hetzelfde netwerk, en niet op een gastnetwerk of mobiele data? Vraag het adres opnieuw op met <code>server-cli.sh status</code>.</td></tr>
+<tr><td>Wachtwoord van de radio kwijt</td><td>Typ via SSH <code>server-cli.sh password</code>.</td></tr>
+<tr><td>Inloggen lukt even niet meer</td><td>Na een paar foute wachtwoorden moet je wachten. De tijd staat op het scherm.</td></tr>
+<tr><td><i>De Raspberry Pi ontvangt niets</i>, of <code>no RTL-SDR is plugged in</code></td><td>Steek de dongle opnieuw in, in een andere poort. <code>lsusb</code> moet <code>0bda:2838</code> of <code>0bda:2832</code> tonen. Start de Raspberry Pi anders één keer opnieuw met <code>sudo reboot</code>.</td></tr>
+<tr><td>Waarschuwing dat <code>rtl-sdr</code> te oud is</td><td>Alleen van belang voor een RTL-SDR Blog V4. Gebruik een nieuw SD-kaartje met de nieuwste Raspberry Pi OS.</td></tr>
+<tr><td><i>Te veel luisteraars</i></td><td>Sluit de ontvanger op een ander apparaat, of verhoog het aantal (hoofdstuk 8).</td></tr>
+<tr><td>Haperend geluid</td><td>Gebruik een netwerkkabel, ga dichter bij de router zitten of geef de opdracht <code>rate 1.024</code>.</td></tr>
+<tr><td>Geen geluid, wel beeld</td><td>Druk op de aan/uit-knop linksboven en controleer het volume. Het paneel <b>Diagnose</b> noemt de oorzaak.</td></tr></table>
+<h3>Hulp vragen</h3>
+<p>Bewaar wat <code>server-cli.sh status</code> en <code>server-cli.sh log</code> tonen. Het wachtwoord staat er niet in, wel de adressen van apparaten in je netwerk.</p>
+</body></html>

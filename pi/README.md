@@ -12,7 +12,7 @@ On the Pi, over SSH, as your normal user:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/SannyGrooves/SDR-Advanced-Radio-Dashboard/main/pi/install.sh)"
 ```
 
-It ends with the address of the dashboard, such as `https://192.168.1.20:8443/`, and a password. The password is shown once. Run the same line again to update; the settings, password and port stay.
+It ends with the address of the dashboard, such as `https://192.168.1.20:8443/`, and a password. The password is shown once. [docs/raspberry-pi-manual.pdf](../docs/raspberry-pi-manual.pdf) explains every step in Dutch, starting with an empty SD card. Run the same line again to update; the settings, password and port stay.
 
 The browser warns the first time that it does not know the certificate. The Pi made that certificate itself, so nobody else vouches for it. Choose to go on. Without https, browsers do not offer the best sound method, and the password would cross the network readable.
 
@@ -38,14 +38,14 @@ These are radio commands only. Linux commands stay in SSH, so that a leaked pass
 
 - Frequency, mode, filter, squelch and the settings of the dongle are the same on all devices, and the last change wins. Volume and picture belong to each device.
 - One listener needs about 33 Mbit/s, or 16 Mbit/s with `rate 1.024`. The Pi sends the raw signal and each browser does the filtering and sound. A device that is too slow misses blocks, instead of getting a growing delay.
-- At most 4 devices can listen at the same time, 2 on a Pi 3 or older. To change it, add `--max-clients N` with `sudo systemctl edit --full sdr-advanced`. An update puts the old number back.
+- At most 4 devices can listen at the same time, 2 on a Pi 3 or older. The next one gets a message that the Pi is full. Change it with the option `--users N`, 1 to 20; an update keeps the number.
 - Use it in your own network. Do not open the port to the internet; use a VPN for that.
 - An RTL-SDR Blog V4 needs `rtl-sdr` 0.6.0-5 or newer. The installer warns when yours is older.
 - Service messages: `journalctl -u sdr-advanced`. Stop it with `sudo systemctl stop sdr-advanced`.
 
 ## Options and removing
 
-Put a word before the options: `bash -c "$(curl ...)" sdr --port 9443`. `--uninstall` removes the program, and `--uninstall --purge` also the settings and the password. A copy of the installer is in `/opt/sdr-advanced/install.sh`.
+Put a word before the options: `bash -c "$(curl ...)" sdr --port 9443 --users 6`. Updates keep both. `--uninstall` removes the program, and `--uninstall --purge` also the settings and the password. A copy of the installer is in `/opt/sdr-advanced/install.sh`.
 
 | What | Where |
 | --- | --- |
