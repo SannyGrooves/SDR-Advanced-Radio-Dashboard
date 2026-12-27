@@ -35,7 +35,7 @@ export default [
   }],
   ['reused files are those of SOURCE, except the ones named in docs/analysis.md', async () => {
     const ref = path.join(ROOT, REF), changed = []; let n = 0;
-    for (const f of files.filter(f => /[\\/](js|tools|data)[\\/]/.test(f))) { const r = path.join(ref, path.relative(APP, f)); if (!fs.existsSync(r)) { changed.push('new: ' + path.relative(APP, f)); continue; } n++; if (!fs.readFileSync(f).equals(fs.readFileSync(r))) changed.push(path.relative(APP, f).replaceAll(path.sep, '/')); }
+    for (const f of files.filter(f => /[\\/](js|tools|data)[\\/]/.test(f))) { const r = path.join(ref, path.relative(APP, f)); if (!fs.existsSync(r)) { changed.push(path.relative(APP, f).replaceAll(path.sep, '/')); continue; } n++; if (!fs.readFileSync(f).equals(fs.readFileSync(r))) changed.push(path.relative(APP, f).replaceAll(path.sep, '/')); }
     ok(n >= 12, 'number of reused files', n); const doc = read(path.join(ROOT, 'docs/analysis.md')); for (const f of changed) ok(doc.includes('`' + f + '`'), 'change is not described in docs/analysis.md', f);
     ok(files.some(f => f.endsWith('LICENSE-webrtlsdr.txt')) && files.some(f => f.endsWith('NOTICE-webrtlsdr.txt')), 'licence and notice of webrtlsdr are there');
   }],

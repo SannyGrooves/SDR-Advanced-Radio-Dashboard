@@ -10,6 +10,8 @@ One line installs SDR Advanced and starts it. Paste it again to update.
 
 With a downloaded copy of the repo: double-click `install-windows.bat` or `install-mac.command`, or run `bash installers/install.sh`. macOS may refuse to open a downloaded `install-mac.command`; the line for Terminal does not have that problem.
 
+For a Raspberry Pi without a screen, that shares its dongle with other devices, use [pi/install.sh](../pi/README.md).
+
 Use your normal user, without `sudo` or "Run as administrator". The installer asks for your password when it needs it.
 
 ## Start it later

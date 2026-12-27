@@ -1,7 +1,7 @@
 /* receiver.js - connects the user interface to the radio code of SOURCE (js/): the DSP worker, the simulator and the
  * RTL-SDR. It keeps the IQ window around the tuned frequency, turns the settings S into DSP parameters and receives
  * the measurements. The policy comes from SOURCE (v3/js/app.js); see docs/analysis.md for the messages. */
-/* global SimSource, RtlUsb */
+/* global SimSource, RtlUsb, RtlPi, PI */
 import { S, FMIN, FMAX, MODES, STEP_DEF, SPAN_MIN, clamp, applyFilter, bwHz, passband, saveState, snapshot, restore, isCW, setWidth } from './state.js';
 import { autoMode } from './bands.js';
 
@@ -48,10 +48,11 @@ export function initReceiver() {
   DSP.spawn();
   if (!SIM_RATES.includes(S.simRate)) S.simRate = 1024000;
   SIM = new SimSource(DSP, { rate: S.simRate, center: Math.round(S.f / 1000) * 1000 });
-  RTL = new RtlUsb(() => { const ch = new MessageChannel(); DSP.postMessage({ type: 'iqPort', port: ch.port1 }, [ch.port1]); return ch.port2; });
+  RTL = new (PI ? RtlPi : RtlUsb)(() => { const ch = new MessageChannel(); DSP.postMessage({ type: 'iqPort', port: ch.port1 }, [ch.port1]); return ch.port2; });
   SRC = SIM;
   SIM.on('stats', s => { if (s.lag) { M.simLag = s.lag; if (SRC === SIM) M.lateAt = performance.now(); } });
   SIM.on('tuned', changed); RTL.on('tuned', changed);
+  if (PI) { RTL.on('shared', followShared); RTL.on('rated', () => { DSP.postMessage({ type: 'reset' }); S.rtlRate = RTL.rate; V.mid = null; emit('window'); changed(); }); }
   document.addEventListener('visibilitychange', () => DSP.postMessage({ type: 'visible', on: !document.hidden }));
   DSP.tick = performance.now(); setInterval(() => DSP.watch(), 1000);
 }
@@ -61,7 +62,7 @@ export function switchSource(src) {
   const old = SRC; SRC = src; DSP.srcAt = performance.now(); M.under0 = M.under; M.rateMeas = 0;
   if (old === SIM) SIM.stop(); if (src === SIM) SIM.start();
   DSP.postMessage({ type: 'reset', src: src.kind }); V.mid = null;
-  emit('source'); changed(); flush();
+  emit('source'); changed(); if (PI && src === RTL) quietly(); else flush();
 }
 
 /* ---------- settings -> DSP ---------- */
@@ -75,6 +76,24 @@ export function flush() {
   if (!S.oor) ensureWindow(); else follow();
   DSP.postMessage({ type: 'params', p: dspParams() });
   if (SRC === SIM && Math.abs(S.f - lastFocus) > 500) { lastFocus = S.f; SIM.focus(S.f); }
+  if (PI && SRC === RTL && !RTL.hold) share();
+}
+
+/* ---------- a dongle on another computer (js/source-pi.js): every device shares what the radio does ---------- */
+let sent = '';
+const radio = () => ({ f: S.f, mode: S.mode, width: bwHz(), shift: S.shift, sql: S.sql, sqlDb: S.sqlDb });
+function share() { const r = radio(), k = JSON.stringify(r); if (k !== sent) { sent = k; RTL.push(r).catch(fail('set')); } }
+/* another device or the command line changed something: take it over and send nothing back */
+function followShared(st) {
+  if (S.scan && st.f !== S.f) S.scan = 0;
+  if (S.mode !== st.mode) { S.mode = st.mode; if (S.stepAuto) S.step = STEP_DEF[S.mode]; applyFilter(); }
+  Object.assign(S, { f: st.f, shift: st.shift, sql: st.sql, sqlDb: st.sqlDb, rtlRate: st.rate, rtlGain: st.gain, rtlPpm: st.ppm, rtlDirect: st.direct, rtlBias: st.bias });
+  setWidth(st.width); changed(); if (SRC === RTL) quietly();
+}
+function quietly() {
+  V.span = spanNow(); const room = RTL.halfUsable() - V.span / 2;      // a view inside the window of the dongle, so that it can stay there
+  V.mid = room > 0 ? clamp(S.f, RTL.center - room, RTL.center + room) : RTL.center;
+  RTL.hold = true; flush(); RTL.hold = false; sent = JSON.stringify(radio());
 }
 export function dspParams() {
   return {

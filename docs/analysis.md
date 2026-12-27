@@ -54,6 +54,13 @@ simulator ────────> sim-worker.js (SimEngine)  ──┤ over a 
 | `js/source-rtl.js` | The Dutch explanations of USB errors at the end are gone. They are now in `ui/usb.js` and `text/nl.js`. The message of `UsbTimeout` is neutral | All text in one file. Nothing that talks to the dongle changed: the check "every setting sends the same commands as SOURCE" compares every write |
 | `js/stations-worker.js` | Errors are codes (`importCols`, `importZipBad` and so on). The database is called `sdr-advanced-stations` | All text in one file. Both programs can run on the same address without mixing their lists |
 
+New files next to the reused ones, for a dongle on a Raspberry Pi ([pi/README.md](../pi/README.md)):
+
+| File in `app/` | What it does |
+| --- | --- |
+| `js/source-pi.js` | `RtlPi`: the same interface as `RtlUsb`, for the dongle of the computer that serves the page. Used only when that server marks the page |
+| `js/pi-worker.js` | Receives the signal in its own thread and gives it to the DSP worker in the form of `usb-worker.js` |
+
 `test/mock-usb.js` is based on the mock of SOURCE. New are the options `r828d` and `pid`, a recognisable serial number, and a log of all writes.
 
 The simulated digital voice mode of SOURCE is not offered: it shows invented decoding and cannot decode a real signal.

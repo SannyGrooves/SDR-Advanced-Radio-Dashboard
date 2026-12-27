@@ -1,5 +1,5 @@
 /* panels.js - the receiver controls (right) and the panels on the left. Each panel is made the first time it is opened. */
-/* global RTL_RATES, RTL_GAINS, RTL_RATE_WARN, SIM_RATES */
+/* global RTL_RATES, RTL_GAINS, RTL_RATE_WARN, SIM_RATES, PI */
 import { S, WIDTH, STEP_LIST, bwHz, isCW, cwUpdate } from './state.js';
 import { M, V, SRC, RTL, on, emit, changed, dirty, setMode, setFil, changeWidth, setStep, tuneBy, tuneTo, vfoToggle, vfoCopy, autoFilter, AF, zoom, setSpan, spanMax,
   rtlSetRate, rtlSetGain, rtlSetPpm, rtlSetBias, rtlSetDirect, rtlSetOffset, rtlSetInflight, simSetRate } from './receiver.js';
@@ -17,6 +17,7 @@ import { SCN, AS, scanBand, scanMem, scanNext, scanStop, prioToggle, autoToggle,
 import { report, copyReport } from './diagnose.js';
 import { TEXT_MODES, WEAK_MODES, SATELLITES } from './catalog.js';
 import { library } from './library.js';
+import { cliPanel, logout } from './cli.js';
 import { t, td, num, fmtShort, fmtHz, fmtRate } from './i18n.js';
 
 const set = (k, v) => { S[k] = v; changed(); };
@@ -79,11 +80,11 @@ function rtlPanel() {
   });
   const v4 = note(t('directV4')), hot = note('', '.warn');
   bind(() => { v4.hidden = !(SRC === RTL && RTL.v4); hot.hidden = S.rtlRate <= RTL_RATE_WARN; setText(hot, t('rateWarn')); });
-  return h('div', group(t('connection'), st, h('div.seg', con, dis), lost, err, stat, note(t('usbNeed'))),
-    group(t('settings'), select('rate', t('rate'), RTL_RATES.map(r => [r, fmtRate(r)]), () => S.rtlRate, rtlSetRate), hot, gain(),
+  return h('div', group(t('connection'), st, h('div.seg', con, dis), lost, err, stat, note(t(PI ? 'piNeed' : 'usbNeed')), PI ? button('logout', t('logout'), logout) : ''),
+    group(t('settings'), select('rate', t('rate'), RTL_RATES.filter(r => !PI || r > 1e6).map(r => [r, fmtRate(r)]), () => S.rtlRate, rtlSetRate), PI ? note(t('piRate')) : '', hot, gain(),
       slider('ppm', t('ppm'), { min: -150, max: 150, get: () => S.rtlPpm, set: rtlSetPpm, fmt: v => (v > 0 ? '+' : '') + v + ' ppm' }), note(t('ppmNote')),
       check('biasTee', t('biasTee'), () => S.rtlBias, rtlSetBias), note(t('biasNote'), '.warn'), check('direct', t('direct'), () => S.rtlDirect, rtlSetDirect), note(t('directNote')), v4,
-      check('offset', t('offsetTune'), () => S.rtlOffset, rtlSetOffset, { title: t('offsetNote') }), select('inflight', t('inflight'), [4, 8, 12, 16].map(n => [n, String(n)]), () => S.rtlInflight, rtlSetInflight)),
+      check('offset', t('offsetTune'), () => S.rtlOffset, rtlSetOffset, { title: t('offsetNote') }), PI ? '' : select('inflight', t('inflight'), [4, 8, 12, 16].map(n => [n, String(n)]), () => S.rtlInflight, rtlSetInflight)),
     group(t('simulation'), note(t('simNote')), select('simRate', t('rate'), SIM_RATES.map(r => [r, fmtRate(r)]), () => S.simRate, simSetRate)),
     na(t('otherSdr'), ['Airspy', 'HackRF', 'SDRplay', 'rtl_tcp', 'KiwiSDR']));
 }
@@ -170,11 +171,11 @@ function infoPanel() {
   setInterval(upd, 1000); bind(upd);
   return h('div', group(t('soundCheck'), snd, fix, button('soundTest', t('soundTest'), async () => { setText(msg, t('soundTesting')); setText(msg, t(await soundTest() ? 'soundTested' : 'soundTestFailed')); }), msg),
     group(t('diagnose'), button('copyReport', t('copyReport'), async () => { out.value = report(); if (await copyReport()) setText(done, t('copied')); else { setText(done, t('copyFailed')); out.focus(); out.select(); } }, { cls: '.primary' }), done, note(t('diagnoseNote')), out),
-    group(t('browser'), can, note(CAN.webusb ? t('browserOk') : t('browserNoUsb'))));
+    group(t('browser'), can, PI ? '' : note(CAN.webusb ? t('browserOk') : t('browserNoUsb'))));
 }
 
 /* id: [icon, make, wide] */
 export const PANELS = {
   rtl: ['usb', rtlPanel], presets: ['star', presetPanel], memories: ['save', memPanel], library: ['list', library, 1], bands: ['bands', bandPanel], scanner: ['scan', scanPanel], display: ['eye', displayPanel],
-  rds: ['rds', rdsPanel], text: ['text', textPanel, 1], weak: ['wave', weakPanel, 1], sats: ['sat', satPanel, 1], weather: ['sun', weatherPanel, 1], info: ['info', infoPanel]
+  rds: ['rds', rdsPanel], text: ['text', textPanel, 1], weak: ['wave', weakPanel, 1], sats: ['sat', satPanel, 1], weather: ['sun', weatherPanel, 1], info: ['info', infoPanel], ...(PI ? { cli: ['cli', cliPanel] } : {})
 };
