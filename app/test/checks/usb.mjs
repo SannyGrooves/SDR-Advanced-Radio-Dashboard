@@ -46,7 +46,7 @@ export default [
     await both('gain auto', () => drag(p, 'gain', -1), [() => rtlSetGain(null)]);
     for (const x of [1, -1, 35, -150, 150, 0]) await both('ppm ' + x, () => drag(p, 'ppm', x).then(() => sleep(300)), [v => rtlSetPpm(v), x]);
     for (const x of [true, false]) await both('bias tee ' + x, () => p.click('#left [data-ctl=biasTee]'), [v => rtlSetBias(v), x]);
-    for (const x of [433.92e6, 1090e6, 24.5e6, 100e6]) await both('tune ' + x, () => p.evaluate(f => { sdr.setFreq(f); }, x), [f => { setFreq(f); }, x]);
+    for (const x of [433.92e6, 1090e6, 24.5e6, 100e6]) await both('tune ' + x, () => p.evaluate(f => { sdr.setFreq(f); }, x), [f => { setFreq(f / 1000); }, x]);      // SOURCE tunes in kHz
     for (const x of [true, false]) await both('direct sampling ' + x, () => p.click('#left [data-ctl=direct]'), [v => rtlSetDirect(v), x]);
     ok(n === rates.length + gains.length + 1 + 6 + 2 + 4 + 2, 'number compared', n); clean(p); clean(r);
   }, { alone: true }])      /* on a busy computer both programs lower the sample rate by themselves */,
